@@ -22,7 +22,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   if (AUTH_PATHS.includes(to.path) && user.value) {
-    return navigateTo('/dashboard')
+    return navigateTo('/overview')
   }
 
   if (PUBLIC_PATHS.includes(to.path)) {

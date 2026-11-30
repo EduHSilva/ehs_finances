@@ -12,9 +12,16 @@ const { accounts, loadAccounts } = useFinancialAccounts()
 const open = ref(false)
 
 const links = [[{
-  label: $t('dashboard'),
+  label: $t('overview'),
   icon: 'i-lucide-house',
-  to: '/dashboard',
+  to: '/overview',
+  onSelect: () => {
+    open.value = false
+  }
+}, {
+  label: $t('reports'),
+  icon: 'i-lucide-chart-line',
+  to: '/reports',
   onSelect: () => {
     open.value = false
   }

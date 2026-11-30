@@ -266,7 +266,9 @@ export interface DashboardSummary {
   calculatedAt: string
   cash: {
     currentBalance: number
+    /** Receitas do mês sem resgates de investimento. */
     monthIncome: number
+    /** Despesas do mês sem aportes de investimento. */
     monthExpenses: number
     monthNet: number
     projectedClosingBalance: number
@@ -305,6 +307,42 @@ export interface DashboardSummary {
     categoryId?: string | null
     title?: string | null
     color?: string | null
+    amount: number
+    share: number
+  }>
+}
+
+export interface DashboardReport {
+  accountId: string
+  months: number
+  calculatedAt: string
+  fromMonth: string
+  toMonth: string
+  totals: {
+    income: number
+    expenses: number
+    net: number
+    /** Resultado ÷ receitas, em %. */
+    savingsRate: number
+    essential: number
+    recreation: number
+    /** Aportes − resgates do período. */
+    investments: number
+  }
+  monthly: Array<{
+    month: string
+    income: number
+    expenses: number
+    net: number
+    essential: number
+    recreation: number
+    investments: number
+  }>
+  categories: Array<{
+    categoryId?: string | null
+    title?: string | null
+    color?: string | null
+    classification?: string | null
     amount: number
     share: number
   }>

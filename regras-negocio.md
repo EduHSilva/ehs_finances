@@ -23,6 +23,11 @@
   somando lançamentos `NORMAL`, `TRANSFER` e `INVOICE_PAYMENT`; compras `CARD` só saem do
   caixa quando a fatura é paga. "Até hoje" inclui o dia inteiro: o corte é o início de
   amanhã (UTC), não o instante atual — lançamentos de hoje já entram no saldo.
+- Data de execução é um **dia de calendário**, não um instante. O servidor grava os dias
+  gerados por ele (aporte automático, extrato importado, ocorrência de recorrência) ao
+  meio-dia UTC, e os clientes leem o dia em UTC (`ApiDates.parse` no app; no web o
+  `yyyy-MM-dd` do prefixo). Assim 01/11 continua 01/11 em qualquer fuso — nunca vira
+  31/10 na leitura.
 - Cartão de crédito **não** é um tipo de conta e não entra no seletor de conta: é uma
   forma de pagamento vinculada à conta (ver "Cartões de crédito").
 - Não há exclusão de conta (só criação/listagem/consulta). Moeda é fixa em `BRL`.
@@ -240,7 +245,11 @@
   (resultado, categorias, custo de vida) continua sempre no mês corrente, mesmo com outro
   mês selecionado; só a projeção acompanha o `month`.
   - Mês: receitas e despesas até hoje por competência (`NORMAL` + `CARD`); `TRANSFER` e
-    `INVOICE_PAYMENT` ficam fora. `monthNet = receitas − despesas` (resultado do mês).
+    `INVOICE_PAYMENT` ficam fora. O resultado do mês **ignora investimentos**: resgates
+    (receita `INVESTMENT`) são descontados de `monthIncome` e aportes (despesa `INVESTMENT`)
+    são descontados de `monthExpenses`, então `monthNet = receitas − despesas` reflete só o
+    consumo. Aportes/resgates continuam visíveis em `/dashboard/investments` e no total
+    investido.
   - Cartões: `cards.openInvoices` traz o total e o detalhe por cartão das faturas com
     saldo em aberto até hoje (compras `OK` até hoje menos pagamentos).
   - Investimentos: `total` = líquido `INVESTMENT` de todos os tempos + `initialBalance` das
@@ -256,7 +265,22 @@
     início; `months` = total ÷ custo médio de vida, 1 casa). Sem meta marcada ou sem custo
     médio suficiente, `reserve.months` vem nulo e a dashboard mostra "—".
   - `topCategories`: 5 categorias com maior despesa no mês corrente, com participação %
-    sobre as despesas do mês.
+    sobre as despesas do mês. Categorias `INVESTMENT` (aportes) ficam fora: o ranking é de
+    consumo.
   - Patrimônio: `current = saldo em caixa + total investido − faturas em aberto`;
     `projected = saldo projetado + investimentos projetados` (o saldo projetado já inclui
     os pagamentos de fatura previstos).
+- `/dashboard/reports?accountId=…&months=3|6|12` (padrão 6, mínimo 3, máximo 12): série
+  mensal do período **incluindo o mês corrente até hoje**. Usa a mesma competência do
+  resumo (`NORMAL` + `CARD`, `TRANSFER`/`INVOICE_PAYMENT` fora) e também ignora
+  investimentos nas receitas/despesas do período.
+  - `fromMonth`/`toMonth` (`YYYY-MM`) delimitam a janela; `monthly` traz por mês `income`,
+    `expenses`, `net`, `essential`, `recreation` e `investments` (aporte − resgate do mês).
+  - `totals`: soma da janela com `net = income − expenses` e `savingsRate = net ÷ income × 100`
+    (1 casa; sem receita = 0).
+  - `categories`: 8 maiores despesas do período, com `classification`, `amount` e `share`
+    (%) sobre as despesas do período; `INVESTMENT` fica fora.
+- Web: a antiga `/dashboard` virou duas abas — `/overview` (visão geral: patrimônio, caixa,
+  investimentos, previsibilidade, faturas e pendências) e `/reports` (relatórios do período:
+  custo médio de vida, resultado, composição das despesas, categorias e projeção). `/dashboard`
+  redireciona para `/overview`.

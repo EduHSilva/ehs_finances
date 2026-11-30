@@ -51,6 +51,7 @@ const calendarValue = computed({
         <UCalendar
           v-model="calendarValue"
           :locale="locale"
+          :week-starts-on="1"
           class="p-2"
         />
       </template>

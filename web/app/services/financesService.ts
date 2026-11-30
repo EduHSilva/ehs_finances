@@ -1,4 +1,4 @@
-import type { CashflowProjection, Category, CreditCard, CreditCardInvoice, CreditCardRequest, DashboardPending, DashboardSummary, FinancePreferences, FinancialAccount, GoalContribution, InvestmentSummary, InvoicePaymentRequest, MonthlyGoal, MonthlyGoalSummary, Recurrence, Transaction, AccountMember, AccountMembers, IncomingAccountInvite, TransferRequest, TransferResponse, TransferUpdateRequest } from '~/types'
+import type { CashflowProjection, Category, CreditCard, CreditCardInvoice, CreditCardRequest, DashboardPending, DashboardReport, DashboardSummary, FinancePreferences, FinancialAccount, GoalContribution, InvestmentSummary, InvoicePaymentRequest, MonthlyGoal, MonthlyGoalSummary, Recurrence, Transaction, AccountMember, AccountMembers, IncomingAccountInvite, TransferRequest, TransferResponse, TransferUpdateRequest } from '~/types'
 import type { DefaultResponse, Page } from '~/utils/types'
 import { getTokenCookie } from '~/utils/util'
 import { apiFetch } from '~/utils/apiFetch'
@@ -141,6 +141,7 @@ export interface FinancesService {
   getPending(accountId: string, month?: string): Promise<DefaultResponse<DashboardPending>>
   getInvestmentSummary(accountId: string): Promise<DefaultResponse<InvestmentSummary>>
   getDashboardSummary(accountId: string, month?: string): Promise<DefaultResponse<DashboardSummary>>
+  getDashboardReports(accountId: string, months?: number): Promise<DefaultResponse<DashboardReport>>
   getGoals(accountId: string, periodMonth: string): Promise<DefaultResponse<Page<MonthlyGoal>>>
   createGoal(goal: MonthlyGoalRequest): Promise<DefaultResponse<MonthlyGoal>>
   updateGoal(id: string, goal: MonthlyGoalRequest): Promise<DefaultResponse<MonthlyGoal>>
@@ -300,6 +301,9 @@ export default function financesService({ apiUrl }: FinancesServiceOptions): Fin
     }),
     getDashboardSummary: (accountId, month) => apiFetch(`${baseUrl}dashboard/summary`, {
       headers: authHeaders(), query: { accountId, month }
+    }),
+    getDashboardReports: (accountId, months) => apiFetch(`${baseUrl}dashboard/reports`, {
+      headers: authHeaders(), query: { accountId, months }
     }),
     getAccountMembers: accountId => apiFetch(`${baseUrl}accounts/${accountId}/members`, {
       headers: authHeaders()

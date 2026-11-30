@@ -7,7 +7,7 @@ const { t } = useI18n()
 const links = computed(() => user.value
   ? [{
       label: t('landingDashboard'),
-      to: '/dashboard',
+      to: '/overview',
       size: 'xl' as const,
       trailingIcon: 'i-lucide-arrow-right'
     }]
@@ -54,7 +54,7 @@ const features = computed(() => [{
         <div class="flex items-center gap-2">
           <UButton v-if="!user" to="/auth/login" variant="ghost" color="neutral" :label="$t('login')" />
           <UButton
-            :to="user ? '/dashboard' : '/auth/register'"
+            :to="user ? '/overview' : '/auth/register'"
             :label="user ? $t('landingDashboard') : $t('createAccount')"
             :trailing-icon="user ? undefined : 'i-lucide-arrow-right'"
           />

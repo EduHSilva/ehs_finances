@@ -10,7 +10,7 @@ const { t } = useI18n()
 const inviteToken = useState<string>('account-invite-token', () => '')
 
 function postLoginRoute() {
-  return inviteToken.value ? '/settings/members' : '/dashboard'
+  return inviteToken.value ? '/settings/members' : '/overview'
 }
 
 type GoogleTokenResponse = {

@@ -7,13 +7,16 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.YearMonth
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
  * Datas da API. O back serializa `java.util.Date` como ISO-8601 (ou epoch millis, dependendo do
  * mapper); [parse] aceita as duas formas. Datas enviadas vão como ISO-8601.
+ *
+ * O back grava "dia escolhido" como meia-noite ou meio-dia em UTC (aportes, extrato, recorrência),
+ * então o dia é sempre lido em UTC — ler no fuso do aparelho fazia 01/11 aparecer como 31/10.
  */
 object ApiDates {
     private val dateOnly = Regex("^\\d{4}-\\d{2}-\\d{2}$")
@@ -22,7 +25,7 @@ object ApiDates {
         val primitive = value as? JsonPrimitive ?: return null
         if (primitive.isString) return parse(primitive.content)
         val millis = primitive.content.toLongOrNull() ?: return null
-        return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+        return Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
     }
 
     fun parse(value: String?): LocalDate? {
@@ -31,9 +34,9 @@ object ApiDates {
         val instant = runCatching { Instant.parse(value) }.getOrNull()
             ?: runCatching { OffsetDateTime.parse(value).toInstant() }.getOrNull()
             ?: runCatching {
-                LocalDateTime.parse(value).atZone(ZoneId.systemDefault()).toInstant()
+                LocalDateTime.parse(value).atZone(ZoneOffset.UTC).toInstant()
             }.getOrNull()
-        return instant?.atZone(ZoneId.systemDefault())?.toLocalDate()
+        return instant?.atZone(ZoneOffset.UTC)?.toLocalDate()
     }
 
     /**

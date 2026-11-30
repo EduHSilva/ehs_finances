@@ -25,6 +25,16 @@ class ApiDatesTest {
     }
 
     @Test
+    fun `parse le timestamps do back em UTC para o dia nao escorregar`() {
+        // Aporte do dia 01 gravado à meia-noite UTC não pode virar 31/10 no aparelho (UTC-3).
+        assertEquals(LocalDate.of(2026, 11, 1), ApiDates.parse("2026-11-01T00:00:00.000+00:00"))
+        // Meio-dia UTC (convenção atual do back) também mantém o dia 01.
+        assertEquals(LocalDate.of(2026, 11, 1), ApiDates.parse("2026-11-01T12:00:00.000+00:00"))
+        // 02:59Z ainda é dia 01 em UTC, mesmo sendo 31/10 23:59 em São Paulo.
+        assertEquals(LocalDate.of(2026, 11, 1), ApiDates.parse("2026-11-01T02:59:00Z"))
+    }
+
+    @Test
     fun `format mostra dd MM yyyy`() {
         assertEquals(
             "16/11/2026",
