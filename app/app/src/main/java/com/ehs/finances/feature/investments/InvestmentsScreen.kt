@@ -15,9 +15,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -35,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -62,7 +66,6 @@ import com.ehs.finances.core.ui.containerViewModel
 import com.ehs.finances.core.ui.theme.FinancesTheme
 import com.ehs.finances.data.model.MonthlyGoal
 import com.ehs.finances.data.model.MonthlyGoalInput
-import com.ehs.finances.domain.ApiDates
 import com.ehs.finances.domain.Money
 import com.ehs.finances.feature.goals.GoalsUiState
 import com.ehs.finances.feature.goals.GoalsViewModel
@@ -86,7 +89,8 @@ fun InvestmentsScreen(onBack: () -> Unit) {
 
     var showForm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<MonthlyGoal?>(null) }
-    var deleteTarget by remember { mutableStateOf<MonthlyGoal?>(null) }
+    var confirmTarget by remember { mutableStateOf<MonthlyGoal?>(null) }
+    var confirmArchive by remember { mutableStateOf(false) }
     var contributionTarget by remember { mutableStateOf<MonthlyGoal?>(null) }
 
     RefreshableColumn(
@@ -182,7 +186,15 @@ fun InvestmentsScreen(onBack: () -> Unit) {
                                 editing = goal
                                 showForm = true
                             },
-                            onDelete = { deleteTarget = goal },
+                            onTogglePaused = { vm.togglePaused(goal) },
+                            onArchive = {
+                                confirmTarget = goal
+                                confirmArchive = true
+                            },
+                            onDelete = {
+                                confirmTarget = goal
+                                confirmArchive = false
+                            },
                         )
                     }
                 }
@@ -198,7 +210,7 @@ fun InvestmentsScreen(onBack: () -> Unit) {
             saving = state.saving,
             onDismiss = { showForm = false },
             onSave = { input ->
-                vm.save(editing?.id, input, editing?.active ?: true)
+                vm.save(editing?.id, input, editing?.active ?: true, editing?.paused ?: false)
                 showForm = false
             },
         )
@@ -217,14 +229,17 @@ fun InvestmentsScreen(onBack: () -> Unit) {
         )
     }
 
-    deleteTarget?.let { goal ->
+    confirmTarget?.let { goal ->
         ConfirmDialog(
-            title = strings["confirmDeleteTitle"],
-            text = strings["deleteGoalConfirm"],
-            confirmLabel = strings["delete"],
+            title = strings[if (confirmArchive) "archiveGoal" else "deleteGoal"],
+            text = strings[if (confirmArchive) "goalArchiveConfirm" else "goalDeleteConfirm"],
+            confirmLabel = strings[if (confirmArchive) "archive" else "delete"],
             dismissLabel = strings["cancel"],
-            onConfirm = { vm.delete(goal.id) },
-            onDismiss = { deleteTarget = null },
+            destructive = !confirmArchive,
+            onConfirm = {
+                if (confirmArchive) vm.archive(goal) else vm.delete(goal.id)
+            },
+            onDismiss = { confirmTarget = null },
         )
     }
 }
@@ -253,6 +268,8 @@ private fun GoalCard(
     deleting: Boolean,
     onContribute: () -> Unit,
     onEdit: () -> Unit,
+    onTogglePaused: () -> Unit,
+    onArchive: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val strings = LocalStrings.current
@@ -261,8 +278,9 @@ private fun GoalCard(
     val realized = state.realized(goal)
     val objective = state.objective(goal)
     val progress = if (expected > 0) (realized / expected * 100.0).coerceAtMost(100.0) else 0.0
+    val hasBalance = state.saved(goal) > 0
 
-    ContentCard {
+    ContentCard(modifier = if (goal.paused) Modifier.alpha(0.7f) else Modifier) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(goal.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -275,11 +293,14 @@ private fun GoalCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    goalPeriodLabel(goal, strings.locale),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (goal.paused) {
+                    Text(
+                        strings["pausedBadge"],
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (goal.reserve) {
                     Text(
                         strings["reserveBadge"],
@@ -313,10 +334,50 @@ private fun GoalCard(
                             },
                         )
                         DropdownMenuItem(
-                            text = { Text(strings["delete"], color = MaterialTheme.colorScheme.error) },
+                            text = { Text(strings[if (goal.paused) "resumeGoal" else "pauseGoal"]) },
                             leadingIcon = {
-                                Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                Icon(
+                                    if (goal.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                    contentDescription = null,
+                                )
                             },
+                            onClick = {
+                                menuOpen = false
+                                onTogglePaused()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(strings["archive"]) },
+                            leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
+                            enabled = !hasBalance,
+                            onClick = {
+                                menuOpen = false
+                                onArchive()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    strings["delete"],
+                                    color = if (hasBalance) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.error
+                                    },
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Filled.Delete,
+                                    contentDescription = null,
+                                    tint = if (hasBalance) {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    } else {
+                                        MaterialTheme.colorScheme.error
+                                    },
+                                )
+                            },
+                            enabled = !hasBalance,
                             onClick = {
                                 menuOpen = false
                                 onDelete()
@@ -408,8 +469,6 @@ private fun GoalFormDialog(
     onSave: (MonthlyGoalInput) -> Unit,
 ) {
     val strings = LocalStrings.current
-    val defaultStart = month.atDay(1)
-    val defaultEnd = month.atEndOfMonth()
 
     var title by remember { mutableStateOf(goal?.title.orEmpty()) }
     var mode by remember { mutableStateOf(goal?.mode ?: "FIXED") }
@@ -423,13 +482,6 @@ private fun GoalFormDialog(
     }
     var objective by remember {
         mutableStateOf(goal?.objective?.let { BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty())
-    }
-    var start by remember {
-        mutableStateOf(goal?.dtInicio?.let { ApiDates.parse(it) } ?: defaultStart)
-    }
-    var hasEnd by remember { mutableStateOf(goal?.dtFim != null || goal == null) }
-    var end by remember {
-        mutableStateOf(goal?.dtFim?.let { ApiDates.parse(it) } ?: defaultEnd)
     }
     var reserve by remember { mutableStateOf(goal?.reserve == true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -447,7 +499,6 @@ private fun GoalFormDialog(
                 amountValue == null || amountValue <= 0.0 -> "valueInvalid"
                 mode == "PERCENT_INCOME" && amountValue > 100.0 -> "percentageMaximum"
                 initialBalance.isNotBlank() && Money.parse(initialBalance) == null -> "valueInvalid"
-                hasEnd && end.isBefore(start) -> "goalEndBeforeStart"
                 objective.isNotBlank() && objectiveValue == null -> "valueInvalid"
                 else -> null
             }
@@ -459,9 +510,8 @@ private fun GoalFormDialog(
                         amount = amountValue!!,
                         initialBalance = Money.parse(initialBalance) ?: 0.0,
                         objective = objectiveValue?.takeIf { it > 0 },
-                        periodMonth = start.format(DateTimeFormatter.ofPattern("yyyy-MM")),
-                        dtInicio = start.format(DateTimeFormatter.ISO_LOCAL_DATE),
-                        dtFim = if (hasEnd) end.format(DateTimeFormatter.ISO_LOCAL_DATE) else null,
+                        periodMonth = goal?.periodMonth
+                            ?: month.format(DateTimeFormatter.ofPattern("yyyy-MM")),
                         reserve = reserve,
                     ),
                 )
@@ -507,16 +557,6 @@ private fun GoalFormDialog(
                 supportingText = strings["objectiveHelp"],
                 modifier = Modifier.weight(1f),
             )
-        }
-        AppDateField(label = strings["startDate"], date = start, onChange = { start = it })
-        SwitchRow(
-            title = strings["endDate"],
-            subtitle = if (hasEnd) null else strings["noEndDate"],
-            checked = hasEnd,
-            onCheckedChange = { hasEnd = it },
-        )
-        if (hasEnd) {
-            AppDateField(label = strings["endDate"], date = end, onChange = { end = it })
         }
         SwitchRow(
             title = strings["reserveGoal"],
@@ -570,16 +610,6 @@ private fun ContributionDialog(
             onCheckedChange = { adjustment = it },
         )
         FormError(error?.let { strings[it] })
-    }
-}
-
-private fun goalPeriodLabel(goal: MonthlyGoal, locale: java.util.Locale): String {
-    val start = goal.dtInicio?.let { ApiDates.parse(it) }
-    val end = goal.dtFim?.let { ApiDates.parse(it) }
-    return when {
-        start == null -> goal.periodMonth
-        end == null -> ApiDates.format(start, locale)
-        else -> "${ApiDates.format(start, locale)} – ${ApiDates.format(end, locale)}"
     }
 }
 

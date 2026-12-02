@@ -68,7 +68,7 @@ watch(() => [messages.value.length, messages.value.at(-1)?.content], scrollToEnd
       v-else
       role="dialog"
       :aria-label="t('assistantTitle')"
-      class="fixed inset-x-3 bottom-3 z-50 flex h-[70dvh] flex-col overflow-hidden rounded-2xl bg-default shadow-2xl ring ring-default sm:inset-x-auto sm:right-6 sm:bottom-24 sm:h-[32rem] sm:w-96"
+      class="fixed inset-x-3 bottom-3 z-50 flex h-[75dvh] flex-col overflow-hidden rounded-lg bg-default shadow-2xl ring ring-default sm:inset-x-auto sm:right-6 sm:bottom-24 sm:h-[36rem] sm:w-[26rem]"
     >
       <header class="flex items-center gap-2 border-b border-default px-4 py-3">
         <UIcon
@@ -133,8 +133,8 @@ watch(() => [messages.value.length, messages.value.at(-1)?.content], scrollToEnd
           :class="message.role === 'user' ? 'justify-end' : 'justify-start'"
         >
           <div
-            class="max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 leading-relaxed"
-            :class="message.role === 'user' ? 'bg-primary/10 text-default' : 'bg-elevated text-default'"
+            class="max-w-[85%] rounded-2xl px-3 py-2 leading-relaxed [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
+            :class="message.role === 'user' ? 'whitespace-pre-wrap bg-primary/10 text-default' : 'bg-elevated text-default'"
           >
             <span
               v-if="!message.content && loading"
@@ -144,9 +144,13 @@ watch(() => [messages.value.length, messages.value.at(-1)?.content], scrollToEnd
               <span class="size-1.5 animate-bounce rounded-full bg-muted [animation-delay:120ms]" />
               <span class="size-1.5 animate-bounce rounded-full bg-muted [animation-delay:240ms]" />
             </span>
-            <template v-else>
+            <template v-else-if="message.role === 'user'">
               {{ message.content }}
             </template>
+            <AssistantMarkdown
+              v-else
+              :content="message.content"
+            />
           </div>
         </div>
       </div>

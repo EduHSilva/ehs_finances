@@ -193,10 +193,8 @@ data class MonthlyGoal(
     val initialBalance: Double?,
     val objective: Double?,
     val periodMonth: String,
-    val dtInicio: String?,
-    val dtFim: String?,
-    val recurring: Boolean,
     val active: Boolean,
+    val paused: Boolean = false,
     val reserve: Boolean = false,
 )
 

@@ -51,8 +51,10 @@ data class GoalsUiState(
     val contributing: Boolean = false,
     val deletingId: String? = null,
 ) {
-    val expectedTotal: Double get() = goals.sumOf { summaries[it.id]?.expected ?: 0.0 }
-    val realizedTotal: Double get() = goals.sumOf { summaries[it.id]?.realized ?: 0.0 }
+    val expectedTotal: Double
+        get() = goals.filter { !it.paused }.sumOf { summaries[it.id]?.expected ?: 0.0 }
+    val realizedTotal: Double
+        get() = goals.filter { !it.paused }.sumOf { summaries[it.id]?.realized ?: 0.0 }
 
     fun expected(goal: MonthlyGoal): Double = summaries[goal.id]?.expected ?: 0.0
     fun realized(goal: MonthlyGoal): Double = summaries[goal.id]?.realized ?: 0.0
@@ -141,7 +143,7 @@ class GoalsViewModel(
         _message.value = null
     }
 
-    fun save(id: String?, input: MonthlyGoalInput, active: Boolean = true) {
+    fun save(id: String?, input: MonthlyGoalInput, active: Boolean = true, paused: Boolean = false) {
         if (_state.value.saving) return
         val accountId = financeState.activeAccount.value?.id
         if (id == null && accountId == null) {
@@ -154,7 +156,7 @@ class GoalsViewModel(
                 if (id == null) {
                     repository.createGoal(accountId!!, input)
                 } else {
-                    repository.updateGoal(id, accountId!!, input, active)
+                    repository.updateGoal(id, accountId!!, input, active, paused)
                 }
                 _message.value = UiMessage.Res(if (id == null) "goalCreated" else "goalUpdated")
                 _state.value = _state.value.copy(saving = false)
@@ -165,6 +167,46 @@ class GoalsViewModel(
             } catch (e: Exception) {
                 _state.value = _state.value.copy(saving = false)
                 _message.value = UiMessage.Res("goalSaveFailed")
+            }
+        }
+    }
+
+    fun togglePaused(goal: MonthlyGoal) {
+        if (_state.value.saving) return
+        val accountId = financeState.activeAccount.value?.id ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(saving = true)
+            try {
+                repository.updateGoal(goal.id, accountId, goal.toInput(), goal.active, !goal.paused)
+                _message.value = UiMessage.Res(if (goal.paused) "goalResumed" else "goalPaused")
+                _state.value = _state.value.copy(saving = false)
+                reload.value++
+            } catch (e: ApiException) {
+                _state.value = _state.value.copy(saving = false)
+                _message.value = UiMessage.Text(e.message)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(saving = false)
+                _message.value = UiMessage.Res("goalPauseFailed")
+            }
+        }
+    }
+
+    fun archive(goal: MonthlyGoal) {
+        if (_state.value.saving) return
+        val accountId = financeState.activeAccount.value?.id ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(saving = true)
+            try {
+                repository.updateGoal(goal.id, accountId, goal.toInput(), active = false, paused = goal.paused)
+                _message.value = UiMessage.Res("goalArchived")
+                _state.value = _state.value.copy(saving = false)
+                reload.value++
+            } catch (e: ApiException) {
+                _state.value = _state.value.copy(saving = false)
+                _message.value = UiMessage.Text(e.message)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(saving = false)
+                _message.value = UiMessage.Res("goalArchiveFailed")
             }
         }
     }
@@ -239,7 +281,7 @@ class GoalsViewModel(
         )
         try {
             coroutineScope {
-                val goalsDeferred = async { repository.goals(accountId, periodMonth) }
+                val goalsDeferred = async { repository.goals(accountId) }
                 val transactionsDeferred = async { repository.transactions(accountId) }
                 val categoriesDeferred = async {
                     if (categoriesLoaded) null else runCatching { repository.categories() }.getOrNull()
@@ -261,10 +303,20 @@ class GoalsViewModel(
                             ApiDates.parse(transaction.executionDate)?.let { YearMonth.from(it) == currentMonth } == true
                     }.sumOf { it.value }
 
+                val ordered = goals.sortedWith(
+                    compareBy<MonthlyGoal> { it.paused }
+                        .thenByDescending { summaries[it.id]?.objectiveProgress ?: 0.0 }
+                        .thenByDescending { goal ->
+                            val summary = summaries[goal.id]
+                            val expected = summary?.expected ?: 0.0
+                            if (expected > 0) (summary?.realized ?: 0.0) / expected else 0.0
+                        },
+                )
+
                 _state.value = _state.value.copy(
                     loading = false,
                     refreshing = false,
-                    goals = goals,
+                    goals = ordered,
                     summaries = summaries,
                     transactions = transactions,
                     monthlyIncome = monthlyIncome,
@@ -281,3 +333,13 @@ class GoalsViewModel(
         }
     }
 }
+
+private fun MonthlyGoal.toInput() = MonthlyGoalInput(
+    title = title,
+    mode = mode,
+    amount = amount,
+    initialBalance = initialBalance ?: 0.0,
+    objective = objective,
+    periodMonth = periodMonth,
+    reserve = reserve,
+)

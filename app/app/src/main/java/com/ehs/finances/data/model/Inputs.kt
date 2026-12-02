@@ -54,8 +54,6 @@ data class MonthlyGoalInput(
     val initialBalance: Double,
     val objective: Double?,
     val periodMonth: String,
-    val dtInicio: String?,
-    val dtFim: String?,
     val reserve: Boolean = false,
 )
 

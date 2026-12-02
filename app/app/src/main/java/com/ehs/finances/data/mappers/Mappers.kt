@@ -224,10 +224,8 @@ fun MonthlyGoalDto.toModel(): MonthlyGoal = MonthlyGoal(
     initialBalance = initialBalance,
     objective = objective,
     periodMonth = periodMonth,
-    dtInicio = dtInicio,
-    dtFim = dtFim,
-    recurring = recurring,
     active = active,
+    paused = paused,
     reserve = reserve,
 )
 

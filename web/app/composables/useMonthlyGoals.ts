@@ -13,7 +13,7 @@ export function useMonthlyGoals() {
   async function load(accountId: string, periodMonth: string) {
     loading.value = true
     try {
-      const response = await $financesService.getGoals(accountId, periodMonth)
+      const response = await $financesService.getGoals(accountId)
       goals.value = response.data.items.filter(goal => goal.active !== false)
       summaries.value = {}
       const summaryEntries = await Promise.all(goals.value.map(async (goal) => {

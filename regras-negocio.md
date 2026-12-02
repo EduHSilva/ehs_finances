@@ -177,10 +177,9 @@
 ## Metas
 
 - Modo `FIXED` (valor fixo) ou `PERCENT_INCOME` (% da receita confirmada do mês, ≤ 100).
-- Campos: valor (≥ 0,01), saldo inicial (≥ 0), objetivo opcional (saldo-alvo) e período
-  (mês, ou intervalo início/fim). Fim não pode ser anterior ao início.
-- Com intervalo, a meta vale para todos os meses sobrepostos; sem intervalo, só para o
-  mês informado.
+- Campos: valor (≥ 0,01), saldo inicial (≥ 0), objetivo opcional (saldo-alvo) e mês de início
+  (`periodMonth`). Não há data de início/fim: a meta vale para todos os meses a partir da
+  criação (o acumulado conta a partir do `periodMonth`).
 - Esperado = valor fixo ou % da receita confirmada; realizado = soma dos aportes do mês
   (excluindo ajustes); progresso = realizado ÷ esperado (0 quando esperado = 0).
 - Aporte pode vincular um lançamento existente (despesa `OK`, mesma conta, valor e data)
@@ -191,7 +190,12 @@
   `INVOICE_PAYMENT` não podem ser vinculados.
 - Aporte do tipo **ajuste** (ex.: rendimento) não gera lançamento: soma ao saldo/objetivo
   da meta, mas não entra no realizado do mês. Ajuste não pode vincular lançamento.
-- Apagar aporte/meta apaga os lançamentos gerados por ele.
+- Apagar aporte apaga o lançamento gerado por ele.
+- `paused`: meta pausada continua listada, mas fica fora dos totais de esperado/realizado do
+  mês. Usar quando a meta não é o foco atual ou já foi concluída; pode ser retomada.
+- Arquivar (`active=false`) ou excluir (remoção definitiva) só é permitido com saldo zero
+  (saldo inicial + aportes/ajustes = 0); o backend responde 400 caso contrário. Arquivar
+  esconde a meta mantendo o histórico; excluir remove a meta e seus lançamentos gerados.
 - Saldo inicial só é editável enquanto a meta não tem aportes ("meta zerada" = ainda sem
   aportes); não existe estado "concluída" automático.
 - `reserve`: no máximo uma meta por conta pode ser marcada como reserva; marcar outra
@@ -201,9 +205,11 @@
   por classificação (Essencial/Investimento/Lazer); cada grupo mostra a meta somada (%) e o
   % realizado sobre as entradas (mesma base da meta), além do subtotal realizado ÷ esperado.
   Categorias sem lançamentos no mês não aparecem.
-- Telas (web e app): a aba **Investimentos** lista as metas mensais (esperado, realizado,
-  aportes e objetivo); a aba **Metas** mostra só o relatório por categoria, com um card no
-  topo destacando o % realizado das entradas em essenciais, lazer e investimentos.
+- Telas (web e app): a aba **Investimentos** lista as metas (esperado, realizado, aportes e
+  objetivo) ordenadas pelo % do objetivo (decrescente), com as pausadas por último; oferece
+  pausar/retomar, editar, arquivar e excluir. A aba **Metas** mostra só o relatório por
+  categoria, com um card no topo destacando o % realizado das entradas em essenciais, lazer
+  e investimentos.
 
 ## Importação de extrato
 

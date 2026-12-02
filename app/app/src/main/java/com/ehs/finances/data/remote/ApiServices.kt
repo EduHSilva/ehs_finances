@@ -135,7 +135,6 @@ interface FinancesApi {
     @GET("finances/goals")
     suspend fun goals(
         @Query("accountId") accountId: String,
-        @Query("periodMonth") periodMonth: String,
         @Query("page") page: Int = 0,
         @Query("size") size: Int = 200,
     ): Envelope<PageDto<MonthlyGoalDto>>

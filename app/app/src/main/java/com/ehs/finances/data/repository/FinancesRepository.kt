@@ -414,10 +414,9 @@ class FinancesRepository(private val api: FinancesApi) {
 
     // ----- Metas mensais ----------------------------------------------------
 
-    suspend fun goals(accountId: String, periodMonth: String): List<MonthlyGoal> = apiCall {
+    suspend fun goals(accountId: String): List<MonthlyGoal> = apiCall {
         api.goals(
             accountId = accountId,
-            periodMonth = periodMonth,
             page = 0,
             size = PAGE_SIZE,
         ).unwrap().items.map { it.toModel() }
@@ -430,7 +429,7 @@ class FinancesRepository(private val api: FinancesApi) {
         accountId: String,
         input: MonthlyGoalInput,
     ): MonthlyGoal = apiCall {
-        api.createGoal(input.toRequest(accountId, active = true)).unwrap().toModel()
+        api.createGoal(input.toRequest(accountId, active = true, paused = false)).unwrap().toModel()
     }
 
     suspend fun updateGoal(
@@ -438,8 +437,9 @@ class FinancesRepository(private val api: FinancesApi) {
         accountId: String,
         input: MonthlyGoalInput,
         active: Boolean,
+        paused: Boolean,
     ): MonthlyGoal = apiCall {
-        api.updateGoal(id, input.toRequest(accountId, active)).unwrap().toModel()
+        api.updateGoal(id, input.toRequest(accountId, active, paused)).unwrap().toModel()
     }
 
     suspend fun deleteGoal(id: String) {
@@ -460,7 +460,11 @@ class FinancesRepository(private val api: FinancesApi) {
         }
     }
 
-    private fun MonthlyGoalInput.toRequest(accountId: String, active: Boolean): MonthlyGoalRequest =
+    private fun MonthlyGoalInput.toRequest(
+        accountId: String,
+        active: Boolean,
+        paused: Boolean,
+    ): MonthlyGoalRequest =
         MonthlyGoalRequest(
             title = title.trim(),
             accountId = accountId,
@@ -469,9 +473,8 @@ class FinancesRepository(private val api: FinancesApi) {
             initialBalance = initialBalance,
             objective = objective,
             periodMonth = periodMonth,
-            dtInicio = dtInicio,
-            dtFim = dtFim,
             active = active,
+            paused = paused,
             reserve = reserve,
         )
 

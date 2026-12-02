@@ -15,9 +15,8 @@ export interface MonthlyGoalRequest {
   initialBalance?: number | null
   objective?: number | null
   periodMonth: string
-  dtInicio?: string | null
-  dtFim?: string | null
   active?: boolean
+  paused?: boolean
   reserve?: boolean
 }
 
@@ -142,7 +141,7 @@ export interface FinancesService {
   getInvestmentSummary(accountId: string): Promise<DefaultResponse<InvestmentSummary>>
   getDashboardSummary(accountId: string, month?: string): Promise<DefaultResponse<DashboardSummary>>
   getDashboardReports(accountId: string, months?: number): Promise<DefaultResponse<DashboardReport>>
-  getGoals(accountId: string, periodMonth: string): Promise<DefaultResponse<Page<MonthlyGoal>>>
+  getGoals(accountId: string): Promise<DefaultResponse<Page<MonthlyGoal>>>
   createGoal(goal: MonthlyGoalRequest): Promise<DefaultResponse<MonthlyGoal>>
   updateGoal(id: string, goal: MonthlyGoalRequest): Promise<DefaultResponse<MonthlyGoal>>
   deleteGoal(id: string): Promise<DefaultResponse<void>>
@@ -272,14 +271,14 @@ export default function financesService({ apiUrl }: FinancesServiceOptions): Fin
     getTransactionImportAudit: id => apiFetch(`${baseUrl}transactions/${id}/import-audit`, {
       headers: authHeaders()
     }),
-    getGoals: (accountId, periodMonth) => apiFetch(`${baseUrl}goals`, {
-      headers: authHeaders(), query: { accountId, periodMonth, page: 0, size: 200 }
+    getGoals: accountId => apiFetch(`${baseUrl}goals`, {
+      headers: authHeaders(), query: { accountId, page: 0, size: 200 }
     }),
     createGoal: goal => apiFetch(`${baseUrl}goals`, {
-      headers: authHeaders(), method: 'POST', body: { ...goal, active: goal.active ?? true }
+      headers: authHeaders(), method: 'POST', body: { ...goal, active: goal.active ?? true, paused: goal.paused ?? false }
     }),
     updateGoal: (id, goal) => apiFetch(`${baseUrl}goals/${id}`, {
-      headers: authHeaders(), method: 'PUT', body: { ...goal, active: goal.active ?? true }
+      headers: authHeaders(), method: 'PUT', body: { ...goal, active: goal.active ?? true, paused: goal.paused ?? false }
     }),
     deleteGoal: id => apiFetch(`${baseUrl}goals/${id}`, {
       headers: authHeaders(), method: 'DELETE'

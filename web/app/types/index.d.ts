@@ -69,10 +69,8 @@ export interface MonthlyGoal {
   initialBalance?: number | null
   objective?: number | null
   periodMonth: string
-  dtInicio?: string | null
-  dtFim?: string | null
-  recurring?: boolean
   active?: boolean
+  paused?: boolean
   reserve?: boolean
 }
 

@@ -276,10 +276,8 @@ data class MonthlyGoalDto(
     val initialBalance: Double? = null,
     val objective: Double? = null,
     val periodMonth: String = "",
-    val dtInicio: String? = null,
-    val dtFim: String? = null,
-    val recurring: Boolean = false,
     val active: Boolean = true,
+    val paused: Boolean = false,
     val reserve: Boolean = false,
 )
 
@@ -292,11 +290,10 @@ data class MonthlyGoalRequest(
     val initialBalance: Double? = null,
     val objective: Double? = null,
     val periodMonth: String,
-    val dtInicio: String? = null,
-    val dtFim: String? = null,
     val active: Boolean,
     // Sem default de propósito: com encodeDefaults=false o campo sumiria do corpo e o
     // Jackson 3 do backend rejeita `null` em primitive booleano (400 "Invalid request").
+    val paused: Boolean,
     val reserve: Boolean,
 )
 
