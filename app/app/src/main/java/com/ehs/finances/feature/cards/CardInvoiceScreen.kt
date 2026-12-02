@@ -49,6 +49,7 @@ import com.ehs.finances.core.ui.components.FormDialog
 import com.ehs.finances.core.ui.components.FormError
 import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SectionHeader
 import com.ehs.finances.core.ui.containerViewModel
@@ -92,11 +93,7 @@ fun CardInvoiceScreen(
         ScreenTitle(
             title = state.card?.name ?: strings["cardInvoices"],
             subtitle = strings["cardInvoicesSubtitle"],
-            action = {
-                OutlinedButton(onClick = onBack, shape = RoundedCornerShape(12.dp)) {
-                    Text(strings["goBack"])
-                }
-            },
+            action = { BackAction(onBack) },
         )
 
         state.card?.let { card ->

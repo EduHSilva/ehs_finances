@@ -563,5 +563,22 @@
         "recurrence": "Recurrence",
         "transfer": "Transfer",
         "invoice": "Invoice"
-    }
+    },
+    "assistantOpen": "Open assistant",
+    "assistantTitle": "Finance assistant",
+    "assistantReadOnly": "Read-only",
+    "assistantIntro": "Ask about this account: month summary, pending items, top spending, goals and cards.",
+    "assistantSuggestion1": "How is my month going?",
+    "assistantSuggestion2": "Where did I spend the most?",
+    "assistantSuggestion3": "How are my goals doing?",
+    "assistantPlaceholder": "Ask about your finances...",
+    "assistantSend": "Send",
+    "assistantClose": "Close",
+    "assistantClear": "Clear conversation",
+    "assistantDisclaimer": "The assistant only reads your data; it never creates or changes transactions.",
+    "assistantError": "I could not answer right now. Please try again.",
+    "assistantForbidden": "No access to this account.",
+    "assistantQuota": "Daily assistant limit reached. Try again later.",
+    "assistantDataUnavailable": "Financial data is unavailable right now.",
+    "assistantNotConfigured": "The assistant is not configured yet."
 }

@@ -15,8 +15,12 @@ import com.ehs.finances.data.model.DashboardCash
 import com.ehs.finances.data.model.DashboardInvestments
 import com.ehs.finances.data.model.DashboardNetWorth
 import com.ehs.finances.data.model.DashboardPending
+import com.ehs.finances.data.model.DashboardReport
 import com.ehs.finances.data.model.DashboardSummary
 import com.ehs.finances.data.model.LivingCost
+import com.ehs.finances.data.model.ReportCategory
+import com.ehs.finances.data.model.ReportMonth
+import com.ehs.finances.data.model.ReportTotals
 import com.ehs.finances.data.model.FinancePreferences
 import com.ehs.finances.data.model.FinancialAccount
 import com.ehs.finances.data.model.IncomingAccountInvite
@@ -49,7 +53,11 @@ import com.ehs.finances.data.remote.DashboardCashDto
 import com.ehs.finances.data.remote.DashboardInvestmentsDto
 import com.ehs.finances.data.remote.DashboardNetWorthDto
 import com.ehs.finances.data.remote.DashboardPendingDto
+import com.ehs.finances.data.remote.DashboardReportDto
+import com.ehs.finances.data.remote.DashboardReportMonthDto
+import com.ehs.finances.data.remote.DashboardReportTotalsDto
 import com.ehs.finances.data.remote.DashboardSummaryDto
+import com.ehs.finances.data.remote.ReportCategoryDto
 import com.ehs.finances.data.remote.LivingCostDto
 import com.ehs.finances.data.remote.FinanceAccountDto
 import com.ehs.finances.data.remote.FinancePreferencesDto
@@ -363,6 +371,46 @@ fun CashflowProjectionDto.toModel(): CashflowProjection = CashflowProjection(
     assumptions = assumptions,
     series = series.map(ProjectionPointDto::toModel),
     items = items.map(ProjectionItemDto::toModel),
+)
+
+fun DashboardReportDto.toModel(): DashboardReport = DashboardReport(
+    accountId = accountId,
+    months = months,
+    calculatedAt = calculatedAt,
+    fromMonth = fromMonth,
+    toMonth = toMonth,
+    totals = totals.toModel(),
+    monthly = monthly.map(DashboardReportMonthDto::toModel),
+    categories = categories.map(ReportCategoryDto::toModel),
+)
+
+fun DashboardReportTotalsDto.toModel(): ReportTotals = ReportTotals(
+    income = income,
+    expenses = expenses,
+    net = net,
+    savingsRate = savingsRate,
+    essential = essential,
+    recreation = recreation,
+    investments = investments,
+)
+
+fun DashboardReportMonthDto.toModel(): ReportMonth = ReportMonth(
+    month = month,
+    income = income,
+    expenses = expenses,
+    net = net,
+    essential = essential,
+    recreation = recreation,
+    investments = investments,
+)
+
+fun ReportCategoryDto.toModel(): ReportCategory = ReportCategory(
+    categoryId = categoryId,
+    title = title,
+    color = color,
+    classification = classification,
+    amount = amount,
+    share = share,
 )
 
 fun StatementImportPreviewLineDto.toModel(): StatementImportPreviewLine =

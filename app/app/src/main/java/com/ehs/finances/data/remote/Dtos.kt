@@ -470,6 +470,50 @@ data class ProjectionItemDto(
     val payed: Int? = null,
 )
 
+@Serializable
+data class DashboardReportDto(
+    val accountId: String = "",
+    val months: Int = 6,
+    val calculatedAt: String? = null,
+    val fromMonth: String? = null,
+    val toMonth: String? = null,
+    val totals: DashboardReportTotalsDto = DashboardReportTotalsDto(),
+    val monthly: List<DashboardReportMonthDto> = emptyList(),
+    val categories: List<ReportCategoryDto> = emptyList(),
+)
+
+@Serializable
+data class DashboardReportTotalsDto(
+    val income: Double = 0.0,
+    val expenses: Double = 0.0,
+    val net: Double = 0.0,
+    val savingsRate: Double = 0.0,
+    val essential: Double = 0.0,
+    val recreation: Double = 0.0,
+    val investments: Double = 0.0,
+)
+
+@Serializable
+data class DashboardReportMonthDto(
+    val month: String = "",
+    val income: Double = 0.0,
+    val expenses: Double = 0.0,
+    val net: Double = 0.0,
+    val essential: Double = 0.0,
+    val recreation: Double = 0.0,
+    val investments: Double = 0.0,
+)
+
+@Serializable
+data class ReportCategoryDto(
+    val categoryId: String? = null,
+    val title: String? = null,
+    val color: String? = null,
+    val classification: String? = null,
+    val amount: Double = 0.0,
+    val share: Double = 0.0,
+)
+
 // ---------------------------------------------------------------------------
 // Cartões de crédito e faturas
 // ---------------------------------------------------------------------------

@@ -259,6 +259,8 @@ onMounted(async () => {
     <UDashboardSearch :groups="groups" />
 
     <slot />
+
+    <AssistantChat />
   </UDashboardGroup>
 
   <UModal

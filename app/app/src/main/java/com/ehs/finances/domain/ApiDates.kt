@@ -49,7 +49,9 @@ object ApiDates {
     fun format(value: LocalDate?, locale: Locale): String =
         value?.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale)) ?: "—"
 
-    fun formatMonth(value: YearMonth, locale: Locale): String =
-        value.format(DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale))
+    fun formatMonth(value: YearMonth, locale: Locale): String {
+        val pattern = if (locale.language.equals("pt", ignoreCase = true)) "MMMM 'de' yyyy" else "MMMM yyyy"
+        return value.format(DateTimeFormatter.ofPattern(pattern, locale))
             .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    }
 }

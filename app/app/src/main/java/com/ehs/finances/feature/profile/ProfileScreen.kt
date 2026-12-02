@@ -53,6 +53,7 @@ import com.ehs.finances.core.ui.components.FormDialog
 import com.ehs.finances.core.ui.components.FormError
 import com.ehs.finances.core.ui.components.InitialAvatar
 import com.ehs.finances.core.ui.components.PrimaryButton
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SectionHeader
 import com.ehs.finances.core.ui.components.SwitchRow
@@ -102,11 +103,7 @@ fun ProfileScreen(onBack: () -> Unit) {
         ScreenTitle(
             title = strings["profile"],
             subtitle = strings["profileSubtitle"],
-            action = {
-                OutlinedButton(onClick = onBack, shape = RoundedCornerShape(12.dp)) {
-                    Text(strings["goBack"])
-                }
-            },
+            action = { BackAction(onBack) },
         )
 
         ContentCard {

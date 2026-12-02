@@ -55,6 +55,7 @@ import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.MonthSelector
 import com.ehs.finances.core.ui.components.PrimaryButton
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SwitchRow
 import com.ehs.finances.core.ui.containerViewModel
@@ -71,7 +72,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun InvestmentsScreen() {
+fun InvestmentsScreen(onBack: () -> Unit) {
     val vm: GoalsViewModel = containerViewModel {
         GoalsViewModel(it.financeState, it.financesRepository)
     }
@@ -100,17 +101,23 @@ fun InvestmentsScreen() {
         ScreenTitle(
             title = strings["investments"],
             subtitle = strings["investmentsSubtitle"],
-            action = {
-                PrimaryButton(
-                    text = strings["newGoal"],
-                    onClick = {
-                        editing = null
-                        showForm = true
-                    },
-                    enabled = account != null,
-                )
-            },
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BackAction(onBack, Modifier.weight(1f))
+            PrimaryButton(
+                text = strings["newGoal"],
+                onClick = {
+                    editing = null
+                    showForm = true
+                },
+                modifier = Modifier.weight(1f),
+                enabled = account != null,
+            )
+        }
 
         MonthSelector(month = state.month, onPrevious = vm::previousMonth, onNext = vm::nextMonth)
 

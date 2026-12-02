@@ -357,6 +357,48 @@ data class CashflowProjection(
     val items: List<ProjectionItem>,
 )
 
+data class DashboardReport(
+    val accountId: String,
+    val months: Int,
+    val calculatedAt: String?,
+    val fromMonth: String?,
+    val toMonth: String?,
+    val totals: ReportTotals,
+    val monthly: List<ReportMonth>,
+    val categories: List<ReportCategory>,
+)
+
+data class ReportTotals(
+    val income: Double,
+    val expenses: Double,
+    val net: Double,
+    /** Resultado ÷ receitas, em %. */
+    val savingsRate: Double,
+    val essential: Double,
+    val recreation: Double,
+    /** Aportes − resgates do período. */
+    val investments: Double,
+)
+
+data class ReportMonth(
+    val month: String,
+    val income: Double,
+    val expenses: Double,
+    val net: Double,
+    val essential: Double,
+    val recreation: Double,
+    val investments: Double,
+)
+
+data class ReportCategory(
+    val categoryId: String?,
+    val title: String?,
+    val color: String?,
+    val classification: String?,
+    val amount: Double,
+    val share: Double,
+)
+
 data class StatementImportPreviewLine(
     val row: Int,
     val key: String,

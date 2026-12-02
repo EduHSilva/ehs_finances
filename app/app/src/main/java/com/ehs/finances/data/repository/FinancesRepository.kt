@@ -12,6 +12,7 @@ import com.ehs.finances.data.model.CreditCard
 import com.ehs.finances.data.model.CreditCardInput
 import com.ehs.finances.data.model.CreditCardInvoice
 import com.ehs.finances.data.model.DashboardPending
+import com.ehs.finances.data.model.DashboardReport
 import com.ehs.finances.data.model.DashboardSummary
 import com.ehs.finances.data.model.FinancePreferences
 import com.ehs.finances.data.model.FinancialAccount
@@ -490,6 +491,10 @@ class FinancesRepository(private val api: FinancesApi) {
 
     suspend fun summary(accountId: String, month: String): DashboardSummary = apiCall {
         api.summary(accountId, month).unwrap().toModel()
+    }
+
+    suspend fun reports(accountId: String, months: Int): DashboardReport = apiCall {
+        api.reports(accountId, months).unwrap().toModel()
     }
 
     // ----- Membros e convites da conta ---------------------------------------

@@ -56,6 +56,7 @@ import com.ehs.finances.core.ui.components.FormError
 import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.PrimaryButton
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SectionHeader
 import com.ehs.finances.core.ui.components.Tag
@@ -98,11 +99,7 @@ fun CardsScreen(
         ScreenTitle(
             title = strings["cards"],
             subtitle = strings["cardsSubtitle"],
-            action = {
-                OutlinedButton(onClick = onBack, shape = RoundedCornerShape(12.dp)) {
-                    Text(strings["goBack"])
-                }
-            },
+            action = { BackAction(onBack) },
         )
 
         PrimaryButton(

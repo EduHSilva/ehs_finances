@@ -563,5 +563,22 @@
         "recurrence": "Recorrência",
         "transfer": "Transferência",
         "invoice": "Fatura"
-    }
+    },
+    "assistantOpen": "Abrir assistente",
+    "assistantTitle": "Assistente financeiro",
+    "assistantReadOnly": "Somente leitura",
+    "assistantIntro": "Pergunte sobre esta conta: resumo do mês, pendências, maiores gastos, metas e cartões.",
+    "assistantSuggestion1": "Como está meu mês?",
+    "assistantSuggestion2": "Onde mais gastei?",
+    "assistantSuggestion3": "Como estão minhas metas?",
+    "assistantPlaceholder": "Pergunte sobre suas finanças...",
+    "assistantSend": "Enviar",
+    "assistantClose": "Fechar",
+    "assistantClear": "Limpar conversa",
+    "assistantDisclaimer": "O assistente apenas consulta seus dados; não cria nem altera lançamentos.",
+    "assistantError": "Não consegui responder agora. Tente novamente.",
+    "assistantForbidden": "Sem acesso a esta conta.",
+    "assistantQuota": "Limite diário do assistente atingido. Tente novamente mais tarde.",
+    "assistantDataUnavailable": "Os dados financeiros estão indisponíveis agora.",
+    "assistantNotConfigured": "O assistente ainda não está configurado."
 }

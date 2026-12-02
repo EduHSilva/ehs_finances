@@ -53,6 +53,7 @@ import com.ehs.finances.core.ui.components.FormError
 import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.PrimaryButton
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SectionHeader
 import com.ehs.finances.core.ui.components.SwitchRow
@@ -66,7 +67,7 @@ import com.ehs.finances.domain.Money
 import java.math.BigDecimal
 
 @Composable
-fun RecurrencesScreen() {
+fun RecurrencesScreen(onBack: () -> Unit) {
     val vm: RecurrencesViewModel = containerViewModel {
         RecurrencesViewModel(it.financeState, it.financesRepository)
     }
@@ -94,17 +95,23 @@ fun RecurrencesScreen() {
         ScreenTitle(
             title = strings["recurrences"],
             subtitle = strings["recurrencesSubtitle"],
-            action = {
-                PrimaryButton(
-                    text = strings["newRecurrence"],
-                    onClick = {
-                        editing = null
-                        showForm = true
-                    },
-                    enabled = account != null,
-                )
-            },
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BackAction(onBack, Modifier.weight(1f))
+            PrimaryButton(
+                text = strings["newRecurrence"],
+                onClick = {
+                    editing = null
+                    showForm = true
+                },
+                modifier = Modifier.weight(1f),
+                enabled = account != null,
+            )
+        }
 
         when {
             account == null -> ContentCard {

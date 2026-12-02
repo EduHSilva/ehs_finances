@@ -1,4 +1,4 @@
-package com.ehs.finances.feature.dashboard
+package com.ehs.finances.feature.overview
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,7 +22,7 @@ import kotlinx.coroutines.launch
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
-data class DashboardUiState(
+data class OverviewUiState(
     val month: YearMonth = YearMonth.now(),
     val loading: Boolean = false,
     val refreshing: Boolean = false,
@@ -38,12 +38,12 @@ data class DashboardUiState(
         get() = pending?.items.orEmpty().any { it.isInvoice || !it.canConfirm }
 }
 
-class DashboardViewModel(
+class OverviewViewModel(
     private val financeState: FinanceState,
     private val repository: FinancesRepository,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(DashboardUiState())
-    val state: StateFlow<DashboardUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow(OverviewUiState())
+    val state: StateFlow<OverviewUiState> = _state.asStateFlow()
 
     private val _message = MutableStateFlow<UiMessage?>(null)
     val message: StateFlow<UiMessage?> = _message.asStateFlow()

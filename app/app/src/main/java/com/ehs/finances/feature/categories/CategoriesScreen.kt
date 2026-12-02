@@ -60,6 +60,7 @@ import com.ehs.finances.core.ui.components.FormError
 import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.PrimaryButton
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SwitchRow
 import com.ehs.finances.core.ui.components.Tag
@@ -74,7 +75,7 @@ private val palette = listOf(
 )
 
 @Composable
-fun CategoriesScreen() {
+fun CategoriesScreen(onBack: () -> Unit) {
     val vm: CategoriesViewModel = containerViewModel { CategoriesViewModel(it.financesRepository) }
     val state by vm.state.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -103,16 +104,22 @@ fun CategoriesScreen() {
         ScreenTitle(
             title = strings["categories"],
             subtitle = strings["categoriesSubtitle"],
-            action = {
-                PrimaryButton(
-                    text = strings["newCategory"],
-                    onClick = {
-                        editing = null
-                        showForm = true
-                    },
-                )
-            },
         )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BackAction(onBack, Modifier.weight(1f))
+            PrimaryButton(
+                text = strings["newCategory"],
+                onClick = {
+                    editing = null
+                    showForm = true
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
 
         OutlinedTextField(
             value = state.search,

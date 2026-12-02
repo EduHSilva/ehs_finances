@@ -36,6 +36,7 @@ import com.ehs.finances.core.ui.components.ErrorBanner
 import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.MonthSelector
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SectionHeader
 import com.ehs.finances.core.ui.containerViewModel
@@ -45,7 +46,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 @Composable
-fun GoalsScreen() {
+fun GoalsScreen(onBack: () -> Unit) {
     val vm: GoalsViewModel = containerViewModel {
         GoalsViewModel(it.financeState, it.financesRepository)
     }
@@ -69,6 +70,7 @@ fun GoalsScreen() {
         ScreenTitle(
             title = strings["categoryGoalReport"],
             subtitle = strings["categoryGoalReportHelp"],
+            action = { BackAction(onBack) },
         )
 
         MonthSelector(month = state.month, onPrevious = vm::previousMonth, onNext = vm::nextMonth)

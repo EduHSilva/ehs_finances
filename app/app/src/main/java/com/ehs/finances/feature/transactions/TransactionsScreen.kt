@@ -71,6 +71,7 @@ import com.ehs.finances.core.ui.components.FormDialog
 import com.ehs.finances.core.ui.components.FormError
 import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SwitchRow
 import com.ehs.finances.core.ui.containerViewModel
@@ -86,6 +87,7 @@ import java.time.LocalDate
 
 @Composable
 fun TransactionsScreen(
+    onBack: () -> Unit,
     onOpenImport: (review: Boolean) -> Unit,
     onOpenTransfers: () -> Unit = {},
     onOpenInvoices: () -> Unit = {},
@@ -116,7 +118,11 @@ fun TransactionsScreen(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenTitle(strings["transactions"], strings["transactionsSubtitle"])
+        ScreenTitle(
+            title = strings["transactions"],
+            subtitle = strings["transactionsSubtitle"],
+            action = { BackAction(onBack) },
+        )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(

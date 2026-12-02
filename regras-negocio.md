@@ -284,3 +284,7 @@
   investimentos, previsibilidade, faturas e pendências) e `/reports` (relatórios do período:
   custo médio de vida, resultado, composição das despesas, categorias e projeção). `/dashboard`
   redireciona para `/overview`.
+- App Android: mesma divisão em duas telas — "Visão geral" (home) e "Relatórios" (períodos de
+  3/6/12 meses). Não há abas nem menu lateral: a home traz uma grade de atalhos (Transações,
+  Relatórios, Categorias, Recorrências, Metas, Investimentos, Cartões e Perfil) e as demais
+  telas são empilhadas, com botão "Voltar" e barra de conta/configurações só na home.

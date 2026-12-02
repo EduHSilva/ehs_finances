@@ -56,6 +56,7 @@ import com.ehs.finances.core.ui.components.LoadingScreen
 import com.ehs.finances.core.ui.components.MonthSelector
 import com.ehs.finances.core.ui.components.PrimaryButton
 import com.ehs.finances.core.ui.components.RefreshableColumn
+import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SectionHeader
 import com.ehs.finances.core.ui.containerViewModel
@@ -99,11 +100,7 @@ fun TransfersScreen(onBack: () -> Unit) {
         ScreenTitle(
             title = strings["transfers"],
             subtitle = strings["transfersSubtitle"],
-            action = {
-                OutlinedButton(onClick = onBack, shape = RoundedCornerShape(12.dp)) {
-                    Text(strings["goBack"])
-                }
-            },
+            action = { BackAction(onBack) },
         )
 
         PrimaryButton(

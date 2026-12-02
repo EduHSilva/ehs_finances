@@ -187,6 +187,12 @@ interface FinancesApi {
         @Query("month") month: String,
     ): Envelope<DashboardSummaryDto>
 
+    @GET("finances/dashboard/reports")
+    suspend fun reports(
+        @Query("accountId") accountId: String,
+        @Query("months") months: Int,
+    ): Envelope<DashboardReportDto>
+
     @GET("finances/accounts/{accountId}/members")
     suspend fun accountMembers(
         @Path("accountId") accountId: String,
