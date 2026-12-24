@@ -133,6 +133,14 @@ fun AuthScreen() {
                         placeholder = strings["usernamePlaceholder"],
                     )
                     Spacer(Modifier.height(12.dp))
+                    AppTextField(
+                        value = state.cpf,
+                        onValueChange = vm::setCpf,
+                        label = strings["cpfLabel"],
+                        placeholder = strings["cpfPlaceholder"],
+                        keyboardType = KeyboardType.Number,
+                    )
+                    Spacer(Modifier.height(12.dp))
                 }
                 AppPasswordField(
                     value = state.password,
@@ -160,7 +168,7 @@ fun AuthScreen() {
                     loading = state.loading,
                 )
 
-                if (!isRegister && GoogleSignIn.isConfigured) {
+                if (GoogleSignIn.isConfigured) {
                     Spacer(Modifier.height(18.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         HorizontalDivider(Modifier.weight(1f))
@@ -173,27 +181,41 @@ fun AuthScreen() {
                         HorizontalDivider(Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(14.dp))
-                    OutlinedButton(
-                        onClick = { vm.signInWithGoogle(context) },
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        enabled = !state.googleLoading && !state.loading,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .background(MaterialTheme.colorScheme.onSurface, CircleShape),
-                            contentAlignment = Alignment.Center,
+                    if (isRegister && state.googleLinkToken != null) {
+                        Text(
+                            text = state.googleLinkEmail?.let {
+                                strings.format("googleLinkReadyEmail", "email" to it)
+                            } ?: strings["googleLinkReady"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FinancesTheme.colors.success,
+                        )
+                        TextButton(
+                            onClick = vm::clearGoogleLink,
+                            enabled = !state.loading,
                         ) {
+                            Text(strings["removeGoogleLink"])
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = {
+                                if (isRegister) vm.linkGoogleForRegister(context)
+                                else vm.signInWithGoogle(context)
+                            },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            enabled = !state.googleLoading && !state.loading,
+                        ) {
+                            GoogleGlyph()
+                            Spacer(Modifier.width(10.dp))
                             Text(
-                                "G",
-                                color = MaterialTheme.colorScheme.surface,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
+                                when {
+                                    state.googleLoading && isRegister -> strings["loading"]
+                                    state.googleLoading -> strings["loggingIn"]
+                                    isRegister -> strings["linkGoogleOptional"]
+                                    else -> strings["continueWithGoogle"]
+                                },
                             )
                         }
-                        Spacer(Modifier.width(10.dp))
-                        Text(if (state.googleLoading) strings["loggingIn"] else strings["continueWithGoogle"])
                     }
                 }
 
@@ -250,6 +272,23 @@ fun AuthScreen() {
             confirmButton = {
                 TextButton(onClick = vm::dismissRegistered) { Text(strings["loginNow"]) }
             },
+        )
+    }
+}
+
+@Composable
+private fun GoogleGlyph() {
+    Box(
+        modifier = Modifier
+            .size(20.dp)
+            .background(MaterialTheme.colorScheme.onSurface, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "G",
+            color = MaterialTheme.colorScheme.surface,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
         )
     }
 }

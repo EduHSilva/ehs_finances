@@ -11,6 +11,29 @@
 - Web (sidebar, login/cadastro) e app (login e perfil) exibem "Desenvolvido por EHS
   Solutions".
 
+## Acesso e cadastro
+
+- O cadastro exige **CPF válido e único** (11 dígitos, com dígitos verificadores; o web e o
+  app normalizam/mascaram em pt-BR e validam no cliente, mas o backend é a fonte da verdade).
+  Erros do backend: `400 CPF inválido: informe 11 dígitos válidos` e `409 CPF já cadastrado`.
+  O CPF faz parte dos dados do usuário autenticado (`login`, `/auth/me`, troca de senha).
+- **Login com Google** só funciona para conta que já tem o Google vinculado (pelo `sub` do
+  Google); não cria conta nem valida pelo e-mail. Sem vínculo o backend responde `401 Conta
+  Google não vinculada. Entre com e-mail e senha e vincule o Google no seu perfil.` e os
+  clientes mostram essa orientação sem auto-provisionar conta. A resposta inclui
+  `googleLinked` e `googleEmail`.
+- O Google pode ser vinculado:
+  - **no cadastro** (web e app), de forma opcional, enviando o ID token Google como
+    `tokenGmail` em `POST /users/auth/register`;
+  - **no perfil/conta** (web em Configurações → Segurança; app em Perfil), na seção
+    "Conta Google", com **Vincular Google** (`POST /users/auth/google/link`, autenticado)
+    e **Desvincular** (`DELETE /users/auth/google/unlink`, autenticado, com confirmação).
+    Após vincular/desvincular o estado local do usuário é atualizado por `/auth/me`.
+- Conflitos de vínculo exibidos ao usuário: `409 Conta Google já vinculada a outro usuário`,
+  `409 Já existe uma conta Google vinculada. Desvincule antes de vincular outra.` e, ao
+  desvincular, `409 Defina uma senha antes de desvincular o Google: a conta ficaria sem
+  método de acesso`.
+
 ## Contas
 
 - Tipos: `PF` (pessoal) e `PJ` (negócio). O tipo é só rótulo/visibilidade — não muda

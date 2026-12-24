@@ -1,5 +1,7 @@
 package com.ehs.finances.feature.profile
 
+import android.content.Context
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
@@ -11,6 +13,7 @@ import com.ehs.finances.data.model.IncomingAccountInvite
 import com.ehs.finances.data.repository.AuthRepository
 import com.ehs.finances.data.repository.FinanceState
 import com.ehs.finances.data.repository.FinancesRepository
+import com.ehs.finances.feature.auth.GoogleSignIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +22,10 @@ import kotlinx.coroutines.launch
 data class ProfileUiState(
     val username: String = "",
     val email: String = "",
+    val cpf: String? = null,
+    val googleLinked: Boolean = false,
+    val googleEmail: String? = null,
+    val googleBusy: Boolean = false,
     val saving: Boolean = false,
     val loading: Boolean = false,
     val creatingAccount: Boolean = false,
@@ -44,6 +51,9 @@ class ProfileViewModel(
         ProfileUiState(
             username = session?.user?.name.orEmpty(),
             email = session?.user?.email.orEmpty(),
+            cpf = session?.user?.cpf,
+            googleLinked = session?.user?.googleLinked ?: false,
+            googleEmail = session?.user?.googleEmail,
         ),
     )
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
@@ -288,11 +298,61 @@ class ProfileViewModel(
         authRepository.logout()
     }
 
+    fun linkGoogle(context: Context) {
+        if (_state.value.googleBusy) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(googleBusy = true)
+            try {
+                val token = GoogleSignIn.idToken(context)
+                if (token.isNullOrBlank()) {
+                    _message.value = UiMessage.Res("googleLinkFailed")
+                } else {
+                    val successMessage = authRepository.linkGoogle(token)
+                    syncUser()
+                    _message.value = successMessage?.takeIf { it.isNotBlank() }
+                        ?.let { UiMessage.Text(it) }
+                        ?: UiMessage.Res("googleLinkedSuccess")
+                }
+            } catch (e: GetCredentialCancellationException) {
+                // Usuário fechou o seletor de contas: não é erro.
+            } catch (e: ApiException) {
+                _message.value = UiMessage.Text(e.message)
+            } catch (e: Exception) {
+                _message.value = UiMessage.Res("googleLinkFailed")
+            } finally {
+                _state.value = _state.value.copy(googleBusy = false)
+            }
+        }
+    }
+
+    fun unlinkGoogle() {
+        if (_state.value.googleBusy) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(googleBusy = true)
+            try {
+                val successMessage = authRepository.unlinkGoogle()
+                syncUser()
+                _message.value = successMessage?.takeIf { it.isNotBlank() }
+                    ?.let { UiMessage.Text(it) }
+                    ?: UiMessage.Res("googleUnlinkedSuccess")
+            } catch (e: ApiException) {
+                _message.value = UiMessage.Text(e.message)
+            } catch (e: Exception) {
+                _message.value = UiMessage.Res("googleUnlinkFailed")
+            } finally {
+                _state.value = _state.value.copy(googleBusy = false)
+            }
+        }
+    }
+
     private fun syncUser() {
         val user = authRepository.currentSession.value?.user ?: return
         _state.value = _state.value.copy(
             username = user.name,
             email = user.email,
+            cpf = user.cpf,
+            googleLinked = user.googleLinked,
+            googleEmail = user.googleEmail,
         )
     }
 }

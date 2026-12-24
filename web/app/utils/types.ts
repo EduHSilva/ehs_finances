@@ -17,6 +17,9 @@ export type User = {
   id: string
   token: string
   roles?: string[]
+  cpf?: string
+  googleLinked?: boolean
+  googleEmail?: string | null
 }
 
 export type Client = {

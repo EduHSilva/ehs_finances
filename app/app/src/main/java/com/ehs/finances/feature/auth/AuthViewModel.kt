@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
 import com.ehs.finances.data.repository.AuthRepository
+import com.ehs.finances.domain.Cpf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +20,9 @@ data class AuthUiState(
     val email: String = "",
     val password: String = "",
     val username: String = "",
+    val cpf: String = "",
+    val googleLinkToken: String? = null,
+    val googleLinkEmail: String? = null,
     val loading: Boolean = false,
     val googleLoading: Boolean = false,
     val error: UiMessage? = null,
@@ -41,9 +45,19 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
         _state.value = _state.value.copy(username = value, error = null)
     }
 
+    fun setCpf(value: String) {
+        _state.value = _state.value.copy(cpf = Cpf.format(value), error = null)
+    }
+
     fun toggleMode() {
         val next = if (_state.value.mode == AuthMode.LOGIN) AuthMode.REGISTER else AuthMode.LOGIN
-        _state.value = _state.value.copy(mode = next, error = null, registered = false)
+        _state.value = _state.value.copy(
+            mode = next,
+            error = null,
+            registered = false,
+            googleLinkToken = null,
+            googleLinkEmail = null,
+        )
     }
 
     fun dismissRegistered() {
@@ -60,6 +74,8 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
             current.password.length < 6 -> UiMessage.Res("passwordTooShort")
             current.mode == AuthMode.REGISTER && current.username.trim().length < 2 ->
                 UiMessage.Res("usernameTooShort")
+            current.mode == AuthMode.REGISTER && !Cpf.isValid(current.cpf) ->
+                UiMessage.Res("cpfInvalid")
             else -> null
         }
         if (validation != null) {
@@ -77,17 +93,14 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
                         email = email,
                         username = current.username,
                         password = current.password,
+                        cpf = Cpf.normalize(current.cpf),
+                        tokenGmail = current.googleLinkToken,
                     )
                     _state.value = _state.value.copy(registered = true)
                 }
             } catch (e: ApiException) {
-                _state.value = _state.value.copy(
-                    error = UiMessage.Text(
-                        e.message.ifBlank {
-                            if (current.mode == AuthMode.LOGIN) "Não foi possível entrar." else "Não foi possível criar a conta."
-                        },
-                    ),
-                )
+                // No cadastro/auth o backend devolve a mensagem do `DefaultResponse`.
+                _state.value = _state.value.copy(error = UiMessage.Text(e.message))
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     error = UiMessage.Res(
@@ -107,20 +120,56 @@ class AuthViewModel(private val repository: AuthRepository) : ViewModel() {
             try {
                 val token = GoogleSignIn.idToken(context)
                 if (token.isNullOrBlank()) {
-                    _state.value = _state.value.copy(error = UiMessage.Res("loginFailed"))
+                    _state.value = _state.value.copy(error = UiMessage.Res("googleUnavailable"))
                 } else {
                     repository.loginWithGoogle(token)
                 }
             } catch (e: GetCredentialCancellationException) {
                 // Usuário fechou o seletor de contas: não é erro.
             } catch (e: ApiException) {
-                _state.value = _state.value.copy(error = UiMessage.Text(e.message))
+                val fallback = e.status == 401 && (
+                    e.message.isBlank() ||
+                        e.message.contains("Sessão expirada") ||
+                        e.message.contains("Verifique suas credenciais")
+                    )
+                _state.value = _state.value.copy(
+                    error = if (fallback) UiMessage.Res("googleNotLinked") else UiMessage.Text(e.message),
+                )
             } catch (e: Exception) {
-                _state.value = _state.value.copy(error = UiMessage.Res("loginFailed"))
+                _state.value = _state.value.copy(error = UiMessage.Res("googleUnavailable"))
             } finally {
                 _state.value = _state.value.copy(googleLoading = false)
             }
         }
+    }
+
+    /** Obtém o ID token do Google para vincular já no cadastro (opcional). */
+    fun linkGoogleForRegister(context: Context) {
+        if (_state.value.googleLoading) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(googleLoading = true, error = null)
+            try {
+                val token = GoogleSignIn.idToken(context)
+                if (token.isNullOrBlank()) {
+                    _state.value = _state.value.copy(error = UiMessage.Res("googleUnavailable"))
+                } else {
+                    _state.value = _state.value.copy(
+                        googleLinkToken = token,
+                        googleLinkEmail = GoogleSignIn.emailFromIdToken(token),
+                    )
+                }
+            } catch (e: GetCredentialCancellationException) {
+                // Usuário fechou o seletor de contas: não é erro.
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = UiMessage.Res("googleUnavailable"))
+            } finally {
+                _state.value = _state.value.copy(googleLoading = false)
+            }
+        }
+    }
+
+    fun clearGoogleLink() {
+        _state.value = _state.value.copy(googleLinkToken = null, googleLinkEmail = null)
     }
 
     private companion object {
