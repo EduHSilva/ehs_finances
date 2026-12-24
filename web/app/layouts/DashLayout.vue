@@ -6,6 +6,7 @@ const route = useRoute()
 const toast = useToast()
 const { t } = useI18n()
 const user = useUser()
+const isAdmin = computed(() => user.value?.roles?.includes('ADMIN') ?? false)
 const { $financesService } = useNuxtApp()
 const { accounts, loadAccounts } = useFinancialAccounts()
 
@@ -260,7 +261,7 @@ onMounted(async () => {
 
     <slot />
 
-    <AssistantChat />
+    <AssistantChat v-if="isAdmin" />
   </UDashboardGroup>
 
   <UModal

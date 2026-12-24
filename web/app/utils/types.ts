@@ -16,6 +16,7 @@ export type User = {
   username: string
   id: string
   token: string
+  roles?: string[]
 }
 
 export type Client = {
