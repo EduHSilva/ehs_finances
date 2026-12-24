@@ -22,7 +22,13 @@ export interface LoginResponse {
 export interface UserService {
   login(email: string | null, password: string | null, tokenGmail?: string | null): Promise<LoginResponse>
   getUser(): Promise<DefaultResponse<User>>
-  register(username: string, email: string, password: string): Promise<DefaultResponse<RegisteredUser>>
+  register(username: string, email: string, password: string, cpf: string, tokenGmail?: string | null): Promise<DefaultResponse<RegisteredUser>>
+  linkGoogle(tokenGmail: string): Promise<DefaultResponse<unknown>>
+  unlinkGoogle(): Promise<DefaultResponse<unknown>>
+}
+
+function authHeaders() {
+  return { Authorization: `Bearer ${getTokenCookie().value?.token || ''}` }
 }
 
 export default function userService({ apiUrl }: UserServiceOptions): UserService {
@@ -32,10 +38,27 @@ export default function userService({ apiUrl }: UserServiceOptions): UserService
       method: 'POST', body: { email, password, tokenGmail, app: 'FINANCES' }
     }),
     getUser: () => apiFetch<DefaultResponse<User>>(`${baseUrl}auth/me`, {
-      headers: { Authorization: `Bearer ${getTokenCookie().value?.token || ''}` }
+      headers: authHeaders()
     }),
-    register: (username, email, password) => apiFetch<DefaultResponse<RegisteredUser>>(`${baseUrl}auth/register`, {
-      method: 'POST', body: { username, email, password, role: 'FINANCES' }
+    register: (username, email, password, cpf, tokenGmail = null) => apiFetch<DefaultResponse<RegisteredUser>>(`${baseUrl}auth/register`, {
+      method: 'POST',
+      body: {
+        username,
+        email,
+        password,
+        cpf,
+        role: 'FINANCES',
+        ...(tokenGmail ? { tokenGmail } : {})
+      }
+    }),
+    linkGoogle: tokenGmail => apiFetch<DefaultResponse<unknown>>(`${baseUrl}auth/google/link`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: { tokenGmail }
+    }),
+    unlinkGoogle: () => apiFetch<DefaultResponse<unknown>>(`${baseUrl}auth/google/unlink`, {
+      method: 'DELETE',
+      headers: authHeaders()
     })
   }
 }

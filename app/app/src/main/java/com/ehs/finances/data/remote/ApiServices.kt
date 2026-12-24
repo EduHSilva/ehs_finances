@@ -21,6 +21,12 @@ interface AuthApi {
     @GET("users/auth/me")
     suspend fun me(): Envelope<LoginDto>
 
+    @POST("users/auth/google/link")
+    suspend fun linkGoogle(@Body body: GoogleLinkRequest): Envelope<JsonElement?>
+
+    @DELETE("users/auth/google/unlink")
+    suspend fun unlinkGoogle(): Envelope<JsonElement?>
+
     @PUT("users/{id}")
     suspend fun updateUser(@Path("id") id: String, @Body body: UpdateUserRequest): Envelope<UserDto>
 }

@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +64,9 @@ import com.ehs.finances.core.ui.theme.FinancesTheme
 import com.ehs.finances.data.model.AccountMember
 import com.ehs.finances.data.model.FinancialAccount
 import com.ehs.finances.data.model.IncomingAccountInvite
+import com.ehs.finances.domain.Cpf
 import com.ehs.finances.domain.Money
+import com.ehs.finances.feature.auth.GoogleSignIn
 
 @Composable
 fun ProfileScreen(onBack: () -> Unit) {
@@ -81,6 +84,7 @@ fun ProfileScreen(onBack: () -> Unit) {
     val theme by settings.theme.collectAsStateWithLifecycle()
     val language by settings.language.collectAsStateWithLifecycle()
     val strings = LocalStrings.current
+    val context = LocalContext.current
 
     val isOwner = activeAccount?.isOwner ?: true
 
@@ -92,6 +96,7 @@ fun ProfileScreen(onBack: () -> Unit) {
     var showInviteForm by remember { mutableStateOf(false) }
     var revokeTarget by remember { mutableStateOf<AccountMember?>(null) }
     var showLogout by remember { mutableStateOf(false) }
+    var showUnlinkGoogle by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -127,6 +132,15 @@ fun ProfileScreen(onBack: () -> Unit) {
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    state.cpf?.takeIf { it.isNotBlank() }?.let { cpf ->
+                        Text(
+                            text = "${strings["profileCpf"]}: ${Cpf.format(cpf)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -148,6 +162,54 @@ fun ProfileScreen(onBack: () -> Unit) {
                 enabled = state.username.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+
+        ContentCard {
+            SectionHeader(
+                title = strings["googleAccount"],
+                subtitle = strings["googleAccountDesc"],
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = if (state.googleLinked) {
+                    state.googleEmail?.takeIf { it.isNotBlank() } ?: strings["googleLinkedStatus"]
+                } else {
+                    strings["googleNotLinkedStatus"]
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = strings[if (state.googleLinked) "googleLinkedStatus" else "googleNotLinkedDescription"],
+                style = MaterialTheme.typography.labelSmall,
+                color = if (state.googleLinked) FinancesTheme.colors.success
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
+            if (state.googleLinked) {
+                OutlinedButton(
+                    onClick = { showUnlinkGoogle = true },
+                    enabled = !state.googleBusy,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        if (state.googleBusy) strings["loading"] else strings["unlinkGoogle"],
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            } else if (GoogleSignIn.isConfigured) {
+                OutlinedButton(
+                    onClick = { vm.linkGoogle(context) },
+                    enabled = !state.googleBusy,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(if (state.googleBusy) strings["loading"] else strings["linkGoogle"])
+                }
+            }
         }
 
         ContentCard {
@@ -347,6 +409,17 @@ fun ProfileScreen(onBack: () -> Unit) {
                 revokeTarget = null
             },
             onDismiss = { revokeTarget = null },
+        )
+    }
+
+    if (showUnlinkGoogle) {
+        ConfirmDialog(
+            title = strings["unlinkGoogleTitle"],
+            text = strings["unlinkGoogleConfirm"],
+            confirmLabel = strings["unlinkGoogle"],
+            dismissLabel = strings["cancel"],
+            onConfirm = vm::unlinkGoogle,
+            onDismiss = { showUnlinkGoogle = false },
         )
     }
 

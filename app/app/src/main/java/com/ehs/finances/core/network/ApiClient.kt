@@ -48,7 +48,10 @@ class ApiClient(
             val builder = chain.request().newBuilder()
             sessionManager.token?.let { builder.header("Authorization", "Bearer $it") }
             val response = chain.proceed(builder.build())
-            if (response.code == 401) sessionManager.expire()
+            val path = response.request.url.encodedPath
+            val isAuthAttempt = path.contains("/auth/login") || path.contains("/auth/register")
+            // 401 no login Google (conta não vinculada) ou no cadastro não é sessão expirada.
+            if (response.code == 401 && !isAuthAttempt) sessionManager.expire()
             return response
         }
     }

@@ -6,6 +6,11 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.util.Base64
 
 /** Login Google via Credential Manager. O botão só aparece quando o client ID está configurado. */
 object GoogleSignIn {
@@ -29,4 +34,15 @@ object GoogleSignIn {
         }
         return null
     }
+
+    /** Lê o e-mail do payload do ID token apenas para exibição na interface. */
+    fun emailFromIdToken(token: String): String? = runCatching {
+        val payload = token.split('.').getOrNull(1) ?: return null
+        val decoded = String(Base64.getUrlDecoder().decode(payload), Charsets.UTF_8)
+        Json.parseToJsonElement(decoded)
+            .jsonObject["email"]
+            ?.jsonPrimitive
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+    }.getOrNull()
 }

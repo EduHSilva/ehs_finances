@@ -31,6 +31,20 @@ private fun HttpException.envelopeMessage(): String {
         }.getOrNull()
         if (!parsed.isNullOrBlank()) return parsed
     }
+    val path = runCatching { response()?.raw()?.request?.url?.encodedPath }.getOrNull().orEmpty()
+    val isLogin = path.contains("/auth/login")
+    val isRegister = path.contains("/auth/register")
+    if (isLogin || isRegister) {
+        return when (code()) {
+            400 -> if (isRegister) "Não foi possível cadastrar. Verifique os dados informados."
+            else "Não foi possível entrar. Verifique suas credenciais."
+            401 -> if (isLogin) "Não foi possível entrar. Verifique suas credenciais."
+            else "Não autorizado."
+            409 -> "Já existe um registro com os dados informados."
+            404 -> "Registro não encontrado."
+            else -> "A API respondeu com erro ${code()}."
+        }
+    }
     return when (code()) {
         401, 403 -> "Sessão expirada. Entre novamente."
         404 -> "Registro não encontrado."

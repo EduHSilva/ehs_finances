@@ -25,6 +25,9 @@ data class LoginDto(
     val token: String? = null,
     val roles: List<String> = emptyList(),
     val apps: List<String> = emptyList(),
+    val cpf: String? = null,
+    val googleLinked: Boolean = false,
+    val googleEmail: String? = null,
 )
 
 @Serializable
@@ -32,8 +35,13 @@ data class RegisterRequest(
     val email: String,
     val username: String,
     val password: String,
+    val cpf: String,
     val role: String,
+    val tokenGmail: String? = null,
 )
+
+@Serializable
+data class GoogleLinkRequest(val tokenGmail: String)
 
 @Serializable
 data class UserDto(
