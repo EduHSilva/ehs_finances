@@ -2,12 +2,14 @@ package com.ehs.finances.core.network
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import retrofit2.HttpException
 import java.io.IOException
 
-/** Executa uma chamada e traduz falhas HTTP para [ApiException] com a `message` do envelope. */
+/** Executa uma chamada e traduz falhas HTTP para [ApiException] com a `message` do backend. */
 suspend fun <T> apiCall(block: suspend () -> T): T =
     try {
         block()
@@ -16,38 +18,75 @@ suspend fun <T> apiCall(block: suspend () -> T): T =
     } catch (e: ApiException) {
         throw e
     } catch (e: HttpException) {
-        throw ApiException(e.envelopeMessage(), e.code())
+        val raw = runCatching { e.response()?.errorBody()?.string() }.getOrNull()
+        val path = runCatching { e.response()?.raw()?.request?.url?.encodedPath }.getOrNull().orEmpty()
+        throw parseApiException(e.code(), raw, path)
     } catch (e: IOException) {
         throw ApiException("Não foi possível conectar ao servidor.", null)
     }
 
 private val errorJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
-private fun HttpException.envelopeMessage(): String {
-    val raw = runCatching { response()?.errorBody()?.string() }.getOrNull()
-    if (!raw.isNullOrBlank()) {
-        val parsed = runCatching {
-            errorJson.parseToJsonElement(raw).jsonObject["message"]?.jsonPrimitive?.content
-        }.getOrNull()
-        if (!parsed.isNullOrBlank()) return parsed
+private const val PLAN_LIMIT_CODE = "PLAN_LIMIT_EXCEEDED"
+private const val DEFAULT_PLAN_LIMIT_MESSAGE =
+    "Este recurso está disponível apenas no plano pago. Assine pelo site para liberar."
+
+/**
+ * Converte status + corpo JSON em [ApiException]. Mantém as mensagens já usadas para
+ * 400/401/403/404/409/500 e reconhece o 402 `PLAN_LIMIT_EXCEEDED` dos gates de plano.
+ */
+internal fun parseApiException(code: Int, rawBody: String?, path: String = ""): ApiException {
+    val body = rawBody
+        ?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { errorJson.parseToJsonElement(it).jsonObject }.getOrNull() }
+    val bodyMessage = body?.text("message")
+    val responseCode = body?.text("code")
+    val planLimit = if (code == 402 && (responseCode == null || responseCode == PLAN_LIMIT_CODE)) {
+        PlanLimitInfo(
+            code = responseCode ?: PLAN_LIMIT_CODE,
+            feature = body?.text("feature"),
+            limit = body?.int("limit"),
+            current = body?.int("current"),
+            message = bodyMessage,
+        )
+    } else {
+        null
     }
-    val path = runCatching { response()?.raw()?.request?.url?.encodedPath }.getOrNull().orEmpty()
+    val message = bodyMessage
+        ?: planLimit?.let { DEFAULT_PLAN_LIMIT_MESSAGE }
+        ?: fallbackMessage(code, path)
+    return ApiException(message, code, planLimit)
+}
+
+private fun JsonObject.text(name: String): String? {
+    val primitive = this[name] as? JsonPrimitive ?: return null
+    if (primitive is JsonNull) return null
+    return primitive.content.takeIf { it.isNotBlank() }
+}
+
+private fun JsonObject.int(name: String): Int? {
+    val primitive = this[name] as? JsonPrimitive ?: return null
+    if (primitive is JsonNull) return null
+    return primitive.content.toIntOrNull()
+}
+
+private fun fallbackMessage(code: Int, path: String): String {
     val isLogin = path.contains("/auth/login")
     val isRegister = path.contains("/auth/register")
     if (isLogin || isRegister) {
-        return when (code()) {
+        return when (code) {
             400 -> if (isRegister) "Não foi possível cadastrar. Verifique os dados informados."
             else "Não foi possível entrar. Verifique suas credenciais."
             401 -> if (isLogin) "Não foi possível entrar. Verifique suas credenciais."
             else "Não autorizado."
             409 -> "Já existe um registro com os dados informados."
             404 -> "Registro não encontrado."
-            else -> "A API respondeu com erro ${code()}."
+            else -> "A API respondeu com erro $code."
         }
     }
-    return when (code()) {
+    return when (code) {
         401, 403 -> "Sessão expirada. Entre novamente."
         404 -> "Registro não encontrado."
-        else -> "A API respondeu com erro ${code()}."
+        else -> "A API respondeu com erro $code."
     }
 }

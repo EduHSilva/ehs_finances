@@ -43,6 +43,7 @@ import com.ehs.finances.core.i18n.AppLanguage
 import com.ehs.finances.core.i18n.LocalStrings
 import com.ehs.finances.core.settings.AppTheme
 import com.ehs.finances.core.settings.LocalAppSettings
+import com.ehs.finances.core.site.SiteUrl
 import com.ehs.finances.core.ui.MessageEffect
 import com.ehs.finances.core.ui.components.AppDropdown
 import com.ehs.finances.core.ui.components.AppTextField
@@ -53,17 +54,21 @@ import com.ehs.finances.core.ui.components.EmptyNote
 import com.ehs.finances.core.ui.components.FormDialog
 import com.ehs.finances.core.ui.components.FormError
 import com.ehs.finances.core.ui.components.InitialAvatar
+import com.ehs.finances.core.ui.components.LinkButton
 import com.ehs.finances.core.ui.components.PrimaryButton
 import com.ehs.finances.core.ui.components.BackAction
 import com.ehs.finances.core.ui.components.ScreenTitle
 import com.ehs.finances.core.ui.components.SectionHeader
 import com.ehs.finances.core.ui.components.SwitchRow
+import com.ehs.finances.core.ui.components.Tag
 import com.ehs.finances.core.ui.containerViewModel
 import com.ehs.finances.core.ui.resolve
 import com.ehs.finances.core.ui.theme.FinancesTheme
 import com.ehs.finances.data.model.AccountMember
 import com.ehs.finances.data.model.FinancialAccount
 import com.ehs.finances.data.model.IncomingAccountInvite
+import com.ehs.finances.data.model.SubscriptionSummary
+import com.ehs.finances.domain.ApiDates
 import com.ehs.finances.domain.Cpf
 import com.ehs.finances.domain.Money
 import com.ehs.finances.feature.auth.GoogleSignIn
@@ -72,7 +77,7 @@ import com.ehs.finances.feature.auth.GoogleSignIn
 fun ProfileScreen(onBack: () -> Unit) {
     val container = com.ehs.finances.di.LocalContainer.current
     val vm: ProfileViewModel = containerViewModel {
-        ProfileViewModel(it.authRepository, it.financeState, it.financesRepository)
+        ProfileViewModel(it.authRepository, it.financeState, it.financesRepository, it.paymentsRepository)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
@@ -86,11 +91,11 @@ fun ProfileScreen(onBack: () -> Unit) {
     val strings = LocalStrings.current
     val context = LocalContext.current
 
-    val isOwner = activeAccount?.isOwner ?: true
+    val isOwner = activeAccount?.isOwner == true
 
     MessageEffect(message, onConsumed = vm::consumeMessage)
     LaunchedEffect(Unit) { vm.load() }
-    LaunchedEffect(activeAccountId) { vm.loadMembers() }
+    LaunchedEffect(activeAccountId, isOwner) { vm.loadMembers() }
 
     var showAccountForm by remember { mutableStateOf(false) }
     var showInviteForm by remember { mutableStateOf(false) }
@@ -163,6 +168,12 @@ fun ProfileScreen(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        PlanStatusCard(
+            state = state,
+            onRetry = vm::loadSubscription,
+            onOpenSite = { SiteUrl.open(context) },
+        )
 
         ContentCard {
             SectionHeader(
@@ -256,19 +267,17 @@ fun ProfileScreen(onBack: () -> Unit) {
             }
         }
 
-        if (activeAccount != null) {
+        if (activeAccount != null && isOwner) {
             ContentCard {
                 SectionHeader(
                     title = strings["members"],
                     subtitle = strings["membersDescription"],
                     action = {
-                        if (isOwner) {
-                            OutlinedButton(
-                                onClick = { showInviteForm = true },
-                                shape = RoundedCornerShape(12.dp),
-                            ) {
-                                Text(strings["invitePeople"])
-                            }
+                        OutlinedButton(
+                            onClick = { showInviteForm = true },
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(strings["invitePeople"])
                         }
                     },
                 )
@@ -278,14 +287,6 @@ fun ProfileScreen(onBack: () -> Unit) {
                         error,
                         style = MaterialTheme.typography.bodySmall,
                         color = FinancesTheme.colors.danger,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
-                if (!isOwner) {
-                    Text(
-                        strings["sharedAccountReadOnly"],
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -301,30 +302,30 @@ fun ProfileScreen(onBack: () -> Unit) {
                         if (index > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
                         MemberRow(
                             member = member,
-                            readonly = !isOwner || state.memberActionRunning,
+                            readonly = state.memberActionRunning,
                             onResend = { vm.resendInvite(member) },
                             onRevoke = { revokeTarget = member },
                         )
                     }
                 }
             }
+        }
 
-            if (state.incomingInvites.isNotEmpty()) {
-                ContentCard {
-                    SectionHeader(
-                        title = strings["incomingInvites"],
-                        subtitle = strings["incomingInvitesDesc"],
+        if (state.incomingInvites.isNotEmpty()) {
+            ContentCard {
+                SectionHeader(
+                    title = strings["incomingInvites"],
+                    subtitle = strings["incomingInvitesDesc"],
+                )
+                Spacer(Modifier.height(10.dp))
+                state.incomingInvites.forEachIndexed { index, invite ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    IncomingInviteRow(
+                        invite = invite,
+                        busy = state.memberActionRunning,
+                        onAccept = { vm.acceptInvite(invite) },
+                        onDecline = { vm.declineInvite(invite) },
                     )
-                    Spacer(Modifier.height(10.dp))
-                    state.incomingInvites.forEachIndexed { index, invite ->
-                        if (index > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                        IncomingInviteRow(
-                            invite = invite,
-                            busy = state.memberActionRunning,
-                            onAccept = { vm.acceptInvite(invite) },
-                            onDecline = { vm.declineInvite(invite) },
-                        )
-                    }
                 }
             }
         }
@@ -434,6 +435,259 @@ fun ProfileScreen(onBack: () -> Unit) {
         )
     }
 }
+
+@Composable
+private fun PlanStatusCard(
+    state: ProfileUiState,
+    onRetry: () -> Unit,
+    onOpenSite: () -> Unit,
+) {
+    val strings = LocalStrings.current
+    val me = state.subscription
+    val subscription = me?.subscription
+
+    ContentCard {
+        SectionHeader(
+            title = strings["subscriptionTitle"],
+            subtitle = strings["subscriptionWebsiteNotice"],
+        )
+        Spacer(Modifier.height(12.dp))
+
+        val admin = me?.admin == true
+        when {
+            state.subscriptionLoading && !state.subscriptionLoaded && me == null -> Text(
+                strings["loading"],
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            state.subscriptionError && me == null -> {
+                Text(
+                    strings["subscriptionLoadFailed"],
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FinancesTheme.colors.danger,
+                )
+                Spacer(Modifier.height(4.dp))
+                LinkButton(text = strings["retry"], onClick = onRetry)
+            }
+            else -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = when {
+                            admin -> strings["subscriptionAdminPlan"]
+                            subscription != null -> subscription.planName.takeIf { it.isNotBlank() }
+                                ?: strings["subscriptionPaidPlan"]
+                            else -> strings["subscriptionFreePlan"]
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Tag(
+                        text = when {
+                            admin -> strings["subscriptionAdminBadge"]
+                            subscription != null -> subscriptionStatusLabel(strings, subscription.status)
+                            else -> strings["subscriptionFreeBadge"]
+                        },
+                        color = if (me?.isPaid == true) FinancesTheme.colors.success
+                        else FinancesTheme.colors.neutralInk,
+                        background = if (me?.isPaid == true) FinancesTheme.colors.successSoft
+                        else FinancesTheme.colors.neutralInkSoft,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = when {
+                        admin -> strings["subscriptionAdminDescription"]
+                        subscription != null -> subscriptionDetails(strings, subscription)
+                        else -> strings["subscriptionFreeDescription"]
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (subscription != null && !admin) {
+                    Spacer(Modifier.height(4.dp))
+                    if (subscription.cycle?.isNotBlank() == true) {
+                        Text(
+                            strings.format(
+                                "subscriptionCycleLine",
+                                "cycle" to cycleLabel(strings, subscription.cycle),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    subscription.trialEnd?.let { trialEnd ->
+                        Text(
+                            strings.format(
+                                "subscriptionTrialEnd",
+                                "date" to formatPlanDate(strings, trialEnd),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    subscription.graceUntil?.let { grace ->
+                        Text(
+                            strings.format(
+                                "subscriptionGraceUntil",
+                                "date" to formatPlanDate(strings, grace),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FinancesTheme.colors.warning,
+                        )
+                    }
+                    if (subscription.cancelAtPeriodEnd) {
+                        Text(
+                            strings.format(
+                                "subscriptionCancelScheduled",
+                                "date" to formatPlanDate(strings, subscription.currentPeriodEnd),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = FinancesTheme.colors.warning,
+                        )
+                    }
+                }
+
+                if (me != null) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        strings["subscriptionBenefitsTitle"],
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    PlanFeatureRow(
+                        label = strings["subscriptionAccountPf"],
+                        value = planLimitText(strings, me.limit("accountsPf", 1)),
+                    )
+                    PlanFeatureRow(
+                        label = strings["subscriptionAccountPj"],
+                        value = planLimitText(strings, me.limit("accountsPj", 1)),
+                    )
+                    PlanFeatureRow(
+                        label = strings["subscriptionCardsPerAccount"],
+                        value = planLimitText(strings, me.limit("cardsPerAccount", 1)),
+                    )
+                    PlanFeatureRow(
+                        label = strings["subscriptionFeatureMembers"],
+                        value = includedText(strings, me.isFeatureIncluded("memberInvites")),
+                        included = me.isFeatureIncluded("memberInvites"),
+                    )
+                    PlanFeatureRow(
+                        label = strings["subscriptionFeatureTransfers"],
+                        value = includedText(strings, me.isFeatureIncluded("transfers")),
+                        included = me.isFeatureIncluded("transfers"),
+                    )
+                    PlanFeatureRow(
+                        label = strings["subscriptionFeatureImport"],
+                        value = includedText(strings, me.isFeatureIncluded("statementImport")),
+                        included = me.isFeatureIncluded("statementImport"),
+                    )
+                }
+            }
+        }
+
+        if (state.subscriptionLoading && me != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                strings["loading"],
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        if (!admin) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onOpenSite,
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                shape = RoundedCornerShape(12.dp),
+            ) {
+                Text(strings["subscriptionOpenSite"])
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanFeatureRow(
+    label: String,
+    value: String,
+    included: Boolean? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            value,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            color = when (included) {
+                true -> FinancesTheme.colors.success
+                false -> MaterialTheme.colorScheme.onSurfaceVariant
+                null -> MaterialTheme.colorScheme.onSurface
+            },
+        )
+    }
+}
+
+private fun subscriptionStatusLabel(
+    strings: com.ehs.finances.core.i18n.Strings,
+    status: String,
+): String =
+    when (status.uppercase()) {
+        "PENDING" -> strings["subscriptionStatusPending"]
+        "TRIALING" -> strings["subscriptionStatusTrialing"]
+        "ACTIVE" -> strings["subscriptionStatusActive"]
+        "GRACE" -> strings["subscriptionStatusGrace"]
+        "CANCELED" -> strings["subscriptionStatusCanceled"]
+        else -> status
+    }
+
+private fun cycleLabel(strings: com.ehs.finances.core.i18n.Strings, cycle: String?): String =
+    when (cycle?.uppercase()) {
+        "MONTHLY" -> strings["subscriptionCycleMonthly"]
+        "QUARTERLY" -> strings["subscriptionCycleQuarterly"]
+        "YEARLY" -> strings["subscriptionCycleYearly"]
+        else -> cycle.orEmpty()
+    }
+
+private fun formatPlanDate(strings: com.ehs.finances.core.i18n.Strings, value: String?): String =
+    ApiDates.format(ApiDates.parse(value), strings.locale)
+
+private fun subscriptionDetails(
+    strings: com.ehs.finances.core.i18n.Strings,
+    subscription: SubscriptionSummary,
+): String {
+    val periodStart = subscription.currentPeriodStart?.let { formatPlanDate(strings, it) }
+    val periodEnd = subscription.currentPeriodEnd?.let { formatPlanDate(strings, it) }
+    return when {
+        periodStart != null && periodEnd != null ->
+            strings.format("subscriptionPeriodRange", "start" to periodStart, "end" to periodEnd)
+        periodEnd != null -> strings.format("subscriptionPeriodEnd", "date" to periodEnd)
+        else -> subscriptionStatusLabel(strings, subscription.status)
+    }
+}
+
+private fun planLimitText(strings: com.ehs.finances.core.i18n.Strings, limit: Int?): String =
+    if (limit == null) strings["subscriptionUnlimited"]
+    else strings.format("subscriptionUpTo", "count" to limit)
+
+private fun includedText(strings: com.ehs.finances.core.i18n.Strings, included: Boolean): String =
+    strings[if (included) "subscriptionIncluded" else "subscriptionNotIncluded"]
+
 
 @Composable
 private fun AccountRow(

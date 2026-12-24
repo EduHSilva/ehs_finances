@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
+import com.ehs.finances.core.ui.toUiMessage
 import com.ehs.finances.data.model.Category
 import com.ehs.finances.data.model.CategoryInput
 import com.ehs.finances.data.repository.FinancesRepository
@@ -136,7 +137,7 @@ class CategoriesViewModel(private val repository: FinancesRepository) : ViewMode
                 load()
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(saving = false)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(saving = false)
                 _message.value = UiMessage.Res("categorySaveFailed")
@@ -155,7 +156,7 @@ class CategoriesViewModel(private val repository: FinancesRepository) : ViewMode
                 load()
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(deletingId = null)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(deletingId = null)
                 _message.value = UiMessage.Res("categoryDeleteFailed")

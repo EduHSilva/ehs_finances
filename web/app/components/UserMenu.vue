@@ -20,6 +20,10 @@ const items = computed<DropdownMenuItem[][]>(() => [[{
   type: 'label',
   label: username.value
 }], [{
+  label: $t('subscription'),
+  icon: 'i-lucide-sparkles',
+  to: '/settings/plan'
+}], [{
   label: $t('appearance'),
   icon: 'i-lucide-sun-moon',
   children: [{

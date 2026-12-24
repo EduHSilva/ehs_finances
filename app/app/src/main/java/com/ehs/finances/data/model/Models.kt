@@ -424,3 +424,57 @@ data class TransactionImportAudit(
     val event: String,
     val createdAt: String?,
 )
+
+// ---------------------------------------------------------------------------
+// Assinaturas
+// ---------------------------------------------------------------------------
+
+data class SubscriptionSummary(
+    val planCode: String,
+    val planName: String,
+    val cycle: String?,
+    val status: String,
+    val currentPeriodStart: String?,
+    val currentPeriodEnd: String?,
+    val graceUntil: String?,
+    val cancelAtPeriodEnd: Boolean,
+    val trialEnd: String?,
+)
+
+data class AppEntitlement(
+    val plan: String = "FREE",
+    val features: Map<String, Boolean> = emptyMap(),
+    val limits: Map<String, Int?> = emptyMap(),
+) {
+    val isPaid: Boolean get() = plan.equals("PAY", ignoreCase = true)
+
+    fun featureEnabled(name: String): Boolean = features[name] == true
+
+    fun limit(name: String): Int? = limits[name]
+}
+
+data class SubscriptionMe(
+    val userId: String = "",
+    val admin: Boolean = false,
+    val subscription: SubscriptionSummary? = null,
+    val apps: Map<String, AppEntitlement> = emptyMap(),
+) {
+    val finances: AppEntitlement? get() = apps["FINANCES"]
+
+    /** ADMIN tem tudo liberado; caso contrário vale o plano efetivo do app Finanças. */
+    val isPaid: Boolean get() = admin || finances?.isPaid == true
+
+    fun isFeatureIncluded(feature: String): Boolean =
+        admin || (finances?.featureEnabled(feature) ?: false)
+
+    /**
+     * Limite efetivo do recurso: `null` = ilimitado. Para ADMIN sempre ilimitado.
+     * Sem entitlement do Finanças cai no valor padrão do plano gratuito.
+     */
+    fun limit(limitName: String, freeDefault: Int?): Int? {
+        if (admin) return null
+        val entitlement = finances ?: return freeDefault
+        if (!entitlement.limits.containsKey(limitName)) return freeDefault
+        return entitlement.limits[limitName]
+    }
+}

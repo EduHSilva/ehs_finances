@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
+import com.ehs.finances.core.ui.toUiMessage
 import com.ehs.finances.data.model.CreditCard
 import com.ehs.finances.data.model.CreditCardInvoice
 import com.ehs.finances.data.repository.FinancesRepository
@@ -58,7 +59,7 @@ class CardInvoiceViewModel(
                 _message.value = UiMessage.Res("invoicePaidSuccess")
                 fetch(showLoading = false)
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("invoicePayFailed")
             } finally {
@@ -76,7 +77,7 @@ class CardInvoiceViewModel(
                 _message.value = UiMessage.Res("invoicePaymentDeleted")
                 fetch(showLoading = false)
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("invoicePaymentDeleteFailed")
             } finally {

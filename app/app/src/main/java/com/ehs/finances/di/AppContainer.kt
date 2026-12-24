@@ -8,9 +8,11 @@ import com.ehs.finances.core.session.SessionManager
 import com.ehs.finances.core.settings.AppSettings
 import com.ehs.finances.data.remote.AuthApi
 import com.ehs.finances.data.remote.FinancesApi
+import com.ehs.finances.data.remote.PaymentsApi
 import com.ehs.finances.data.repository.AuthRepository
 import com.ehs.finances.data.repository.FinanceState
 import com.ehs.finances.data.repository.FinancesRepository
+import com.ehs.finances.data.repository.PaymentsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +42,10 @@ class AppContainer(context: Context) {
 
     val financesRepository = FinancesRepository(
         api = apiClient.retrofit.create(FinancesApi::class.java),
+    )
+
+    val paymentsRepository = PaymentsRepository(
+        api = apiClient.retrofit.create(PaymentsApi::class.java),
     )
 
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

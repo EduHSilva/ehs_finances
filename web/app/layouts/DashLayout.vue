@@ -8,11 +8,60 @@ const { t } = useI18n()
 const user = useUser()
 const isAdmin = computed(() => user.value?.roles?.includes('ADMIN') ?? false)
 const { $financesService } = useNuxtApp()
-const { accounts, loadAccounts } = useFinancialAccounts()
+const { accounts, loadAccounts, activeAccount } = useFinancialAccounts()
+const isOwner = computed(() => (activeAccount.value?.role ?? 'OWNER') === 'OWNER')
 
 const open = ref(false)
 
-const links = [[{
+const settingsChildren = computed<NavigationMenuItem[]>(() => [
+  {
+    label: t('general'),
+    to: '/settings',
+    exact: true,
+    onSelect: () => {
+      open.value = false
+    }
+  },
+  {
+    label: t('subscription'),
+    to: '/settings/plan',
+    onSelect: () => {
+      open.value = false
+    }
+  },
+  ...(isOwner.value
+    ? [{
+        label: t('members'),
+        to: '/settings/members',
+        onSelect: () => {
+          open.value = false
+        }
+      }]
+    : []),
+  {
+    label: t('incomingInvites'),
+    to: '/settings/invites',
+    onSelect: () => {
+      open.value = false
+    }
+  },
+  {
+    label: t('notifications'),
+    to: '/settings/notifications',
+    onSelect: () => {
+      open.value = false
+    }
+  },
+  {
+    label: t('security'),
+    to: '/settings/security',
+    onSelect: () => {
+      open.value = false
+    }
+  }
+])
+
+const links = computed<NavigationMenuItem[][]>(() => [[{
   label: $t('overview'),
   icon: 'i-lucide-house',
   to: '/overview',
@@ -75,43 +124,18 @@ const links = [[{
   icon: 'i-lucide-settings',
   defaultOpen: true,
   type: 'trigger',
-  children: [{
-    label: $t('general'),
-    to: '/settings',
-    exact: true,
-    onSelect: () => {
-      open.value = false
-    }
-  }, {
-    label: $t('members'),
-    to: '/settings/members',
-    onSelect: () => {
-      open.value = false
-    }
-  }, {
-    label: $t('notifications'),
-    to: '/settings/notifications',
-    onSelect: () => {
-      open.value = false
-    }
-  }, {
-    label: $t('security'),
-    to: '/settings/security',
-    onSelect: () => {
-      open.value = false
-    }
-  }]
+  children: settingsChildren.value
 }], [{
   label: $t('sourceCode'),
   icon: 'i-lucide-github',
   to: 'https://github.com/EduHSilva/finances',
   target: '_blank'
-}]] satisfies NavigationMenuItem[][]
+}]])
 
 const groups = computed(() => [{
   id: 'links',
   label: 'Go to',
-  items: links.flat()
+  items: links.value.flat()
 }, {
   id: 'code',
   label: 'Code',
@@ -215,108 +239,117 @@ onMounted(async () => {
 </script>
 
 <template>
-  <UDashboardGroup unit="rem">
-    <UDashboardSidebar
-      id="default"
-      v-model:open="open"
-      collapsible
-      resizable
-      class="app-sidebar"
-      :ui="{ root: 'app-sidebar', footer: 'lg:border-t' }"
-    >
-      <template #header>
-        <BrandLogo />
-      </template>
-
-      <template #default="{ collapsed }">
-        <UDashboardSearchButton
-          :collapsed="collapsed"
-          class="app-sidebar-search bg-transparent ring-default"
-        />
-
-        <UNavigationMenu
-          :collapsed="collapsed"
-          :items="links[0]"
-          orientation="vertical"
-          tooltip
-          popover
-        />
-
-        <UNavigationMenu
-          :collapsed="collapsed"
-          :items="links[1]"
-          orientation="vertical"
-          tooltip
-          class="mt-auto"
-        />
-      </template>
-
-      <template #footer="{ collapsed }">
-        <UserMenu :collapsed="collapsed" />
-        <p v-if="!collapsed" class="px-2 pt-2 pb-1 text-[11px] text-(--brand-sidebar-muted)">Desenvolvido por EHS Solutions</p>
-      </template>
-    </UDashboardSidebar>
-
-    <UDashboardSearch :groups="groups" />
-
-    <slot />
-
-    <AssistantChat v-if="isAdmin" />
-  </UDashboardGroup>
-
-  <UModal
-    v-model:open="setupOpen"
-    :title="t('accountSetupTitle')"
-    :description="t('accountSetupDescription')"
-    :dismissible="!savingSetup"
-    @update:open="value => { if (!value) dismissSetup() }"
-  >
-    <template #body>
-      <form
-        class="space-y-4"
-        @submit.prevent="saveSetup"
+  <div class="contents">
+    <UDashboardGroup unit="rem">
+      <UDashboardSidebar
+        id="default"
+        v-model:open="open"
+        collapsible
+        resizable
+        class="app-sidebar"
+        :ui="{ root: 'app-sidebar', footer: 'lg:border-t' }"
       >
-        <UFormField
-          :label="t('accountName')"
-          name="setupName"
-          required
-        >
-          <UInput
-            v-model="setupName"
-            maxlength="120"
-            class="w-full"
-            autofocus
-          />
-        </UFormField>
-        <UFormField
-          :label="t('openingBalance')"
-          name="setupBalance"
-          :help="t('accountSetupBalanceHelp')"
-        >
-          <UInput
-            v-model="setupBalance"
-            type="number"
-            min="0"
-            step="0.01"
-            class="w-full"
-          />
-        </UFormField>
+        <template #header>
+          <BrandLogo />
+        </template>
 
-        <div class="flex justify-end gap-2">
-          <UButton
-            :label="t('later')"
-            color="neutral"
-            variant="subtle"
-            :disabled="savingSetup"
-            @click="dismissSetup"
+        <template #default="{ collapsed }">
+          <UDashboardSearchButton
+            :collapsed="collapsed"
+            class="app-sidebar-search bg-transparent ring-default"
           />
-          <UButton
-            :label="t('save')"
-            type="submit"
-            :loading="savingSetup"
+
+          <UNavigationMenu
+            :collapsed="collapsed"
+            :items="links[0]"
+            orientation="vertical"
+            tooltip
+            popover
           />
-        </div>
-      </form>
-    </template>
-  </UModal>
+
+          <UNavigationMenu
+            :collapsed="collapsed"
+            :items="links[1]"
+            orientation="vertical"
+            tooltip
+            class="mt-auto"
+          />
+        </template>
+
+        <template #footer="{ collapsed }">
+          <UserMenu :collapsed="collapsed" />
+          <p
+            v-if="!collapsed"
+            class="px-2 pt-2 pb-1 text-[11px] text-(--brand-sidebar-muted)"
+          >
+            Desenvolvido por EHS Solutions
+          </p>
+        </template>
+      </UDashboardSidebar>
+
+      <UDashboardSearch :groups="groups" />
+
+      <slot />
+
+      <AssistantChat v-if="isAdmin" />
+    </UDashboardGroup>
+
+    <PlanLimitModal />
+
+    <UModal
+      v-model:open="setupOpen"
+      :title="t('accountSetupTitle')"
+      :description="t('accountSetupDescription')"
+      :dismissible="!savingSetup"
+      @update:open="value => { if (!value) dismissSetup() }"
+    >
+      <template #body>
+        <form
+          class="space-y-4"
+          @submit.prevent="saveSetup"
+        >
+          <UFormField
+            :label="t('accountName')"
+            name="setupName"
+            required
+          >
+            <UInput
+              v-model="setupName"
+              maxlength="120"
+              class="w-full"
+              autofocus
+            />
+          </UFormField>
+          <UFormField
+            :label="t('openingBalance')"
+            name="setupBalance"
+            :help="t('accountSetupBalanceHelp')"
+          >
+            <UInput
+              v-model="setupBalance"
+              type="number"
+              min="0"
+              step="0.01"
+              class="w-full"
+            />
+          </UFormField>
+
+          <div class="flex justify-end gap-2">
+            <UButton
+              :label="t('later')"
+              color="neutral"
+              variant="subtle"
+              :disabled="savingSetup"
+              @click="dismissSetup"
+            />
+            <UButton
+              :label="t('save')"
+              type="submit"
+              :loading="savingSetup"
+            />
+          </div>
+        </form>
+      </template>
+    </UModal>
+  </div>
 </template>

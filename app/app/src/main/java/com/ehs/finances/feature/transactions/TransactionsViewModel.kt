@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
+import com.ehs.finances.core.ui.toUiMessage
 import com.ehs.finances.data.model.Category
 import com.ehs.finances.data.model.CreditCard
 import com.ehs.finances.data.model.Transaction
@@ -122,7 +123,7 @@ class TransactionsViewModel(
                 _message.value = UiMessage.Res("transactionSaved")
                 reload.value++
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("transactionSaveFailed")
             } finally {
@@ -140,7 +141,7 @@ class TransactionsViewModel(
                 _message.value = UiMessage.Res("transactionDeleted")
                 reload.value++
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("transactionDeleteFailed")
             } finally {
@@ -158,7 +159,7 @@ class TransactionsViewModel(
                 _message.value = UiMessage.Res("transactionConfirmed")
                 reload.value++
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("confirmValueFailed")
             } finally {

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
+import com.ehs.finances.core.ui.toUiMessage
 import com.ehs.finances.data.model.Category
 import com.ehs.finances.data.model.GoalContribution
 import com.ehs.finances.data.model.MonthlyGoal
@@ -163,7 +164,7 @@ class GoalsViewModel(
                 reload.value++
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(saving = false)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(saving = false)
                 _message.value = UiMessage.Res("goalSaveFailed")
@@ -183,7 +184,7 @@ class GoalsViewModel(
                 reload.value++
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(saving = false)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(saving = false)
                 _message.value = UiMessage.Res("goalPauseFailed")
@@ -203,7 +204,7 @@ class GoalsViewModel(
                 reload.value++
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(saving = false)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(saving = false)
                 _message.value = UiMessage.Res("goalArchiveFailed")
@@ -222,7 +223,7 @@ class GoalsViewModel(
                 reload.value++
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(deletingId = null)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(deletingId = null)
                 _message.value = UiMessage.Res("goalDeleteFailed")
@@ -250,7 +251,7 @@ class GoalsViewModel(
                 reload.value++
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(contributing = false)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(contributing = false)
                 _message.value = UiMessage.Res("goalContributionFailed")

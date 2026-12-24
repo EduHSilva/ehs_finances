@@ -285,3 +285,13 @@ interface FinancesApi {
         @Path("inviteId") inviteId: String,
     ): Envelope<JsonElement?>
 }
+
+
+/** Endpoints do microserviço de pagamentos/assinaturas, atrás do gateway em `/payments`. */
+interface PaymentsApi {
+    @GET("payments/plans")
+    suspend fun plans(): List<SubscriptionPlanDto>
+
+    @GET("payments/subscriptions/me")
+    suspend fun subscriptionMe(): SubscriptionMeDto
+}

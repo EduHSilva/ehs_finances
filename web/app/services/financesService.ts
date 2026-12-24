@@ -155,6 +155,8 @@ export interface FinancesService {
   getAccountInvites(): Promise<DefaultResponse<IncomingAccountInvite[]>>
   acceptAccountInvite(token: string): Promise<DefaultResponse<void>>
   declineAccountInvite(token: string): Promise<DefaultResponse<void>>
+  acceptAccountInviteById(inviteId: string): Promise<DefaultResponse<void>>
+  declineAccountInviteById(inviteId: string): Promise<DefaultResponse<void>>
   getCards(accountId?: string): Promise<DefaultResponse<CreditCard[]>>
   getCard(id: string): Promise<DefaultResponse<CreditCard>>
   createCard(card: CreditCardRequest): Promise<DefaultResponse<CreditCard>>
@@ -324,6 +326,12 @@ export default function financesService({ apiUrl }: FinancesServiceOptions): Fin
     }),
     declineAccountInvite: token => apiFetch(`${baseUrl}account-invites/decline`, {
       headers: authHeaders(), method: 'POST', body: { token }
+    }),
+    acceptAccountInviteById: inviteId => apiFetch(`${baseUrl}account-invites/${inviteId}/accept`, {
+      headers: authHeaders(), method: 'POST'
+    }),
+    declineAccountInviteById: inviteId => apiFetch(`${baseUrl}account-invites/${inviteId}/decline`, {
+      headers: authHeaders(), method: 'POST'
     }),
     getCards: accountId => apiFetch(`${baseUrl}cards`, {
       headers: authHeaders(), query: { accountId }

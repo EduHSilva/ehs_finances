@@ -22,9 +22,21 @@ data class PageDto<T>(
     val size: Int = 0,
 )
 
+/** Corpo do 402 `PLAN_LIMIT_EXCEEDED` devolvido pelos gates de assinatura do `finances`. */
+data class PlanLimitInfo(
+    val code: String = "PLAN_LIMIT_EXCEEDED",
+    val feature: String? = null,
+    val limit: Int? = null,
+    val current: Int? = null,
+    val message: String? = null,
+)
+
 class ApiException(
     override val message: String,
     val status: Int? = null,
-) : Exception(message)
+    val planLimit: PlanLimitInfo? = null,
+) : Exception(message) {
+    val isPlanLimit: Boolean get() = planLimit != null
+}
 
 fun <T> Envelope<T>.unwrap(): T = data ?: throw ApiException(message ?: "Resposta inesperada da API")

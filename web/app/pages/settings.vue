@@ -3,25 +3,45 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 import DashLayout from '~/layouts/DashLayout.vue'
 
 const { t } = useI18n()
+const { activeAccount } = useFinancialAccounts()
 
-const links = [[{
-  label: t('preferences'),
-  icon: 'i-lucide-user',
-  to: '/settings',
-  exact: true
-}, {
-  label: t('members'),
-  icon: 'i-lucide-users',
-  to: '/settings/members'
-}, {
-  label: t('notifications'),
-  icon: 'i-lucide-bell',
-  to: '/settings/notifications'
-}, {
-  label: t('security'),
-  icon: 'i-lucide-shield',
-  to: '/settings/security'
-}]] satisfies NavigationMenuItem[][]
+const isOwner = computed(() => (activeAccount.value?.role ?? 'OWNER') === 'OWNER')
+
+const links = computed<NavigationMenuItem[][]>(() => [[
+  {
+    label: t('preferences'),
+    icon: 'i-lucide-user',
+    to: '/settings',
+    exact: true
+  },
+  {
+    label: t('subscription'),
+    icon: 'i-lucide-sparkles',
+    to: '/settings/plan'
+  },
+  ...(isOwner.value
+    ? [{
+        label: t('members'),
+        icon: 'i-lucide-users',
+        to: '/settings/members'
+      }]
+    : []),
+  {
+    label: t('incomingInvites'),
+    icon: 'i-lucide-mail',
+    to: '/settings/invites'
+  },
+  {
+    label: t('notifications'),
+    icon: 'i-lucide-bell',
+    to: '/settings/notifications'
+  },
+  {
+    label: t('security'),
+    icon: 'i-lucide-shield',
+    to: '/settings/security'
+  }
+]])
 </script>
 
 <template>
@@ -42,7 +62,7 @@ const links = [[{
           <UNavigationMenu
             :items="links"
             highlight
-            class="-mx-1 flex-1"
+            class="-mx-1 flex-1 overflow-x-auto"
           />
         </UDashboardToolbar>
       </template>

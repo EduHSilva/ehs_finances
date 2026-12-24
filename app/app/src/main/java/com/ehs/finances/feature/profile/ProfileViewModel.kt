@@ -6,14 +6,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
+import com.ehs.finances.core.ui.toUiMessage
 import com.ehs.finances.data.model.AccountMember
 import com.ehs.finances.data.model.AccountMembers
 import com.ehs.finances.data.model.FinancialAccountInput
 import com.ehs.finances.data.model.IncomingAccountInvite
+import com.ehs.finances.data.model.SubscriptionMe
 import com.ehs.finances.data.repository.AuthRepository
 import com.ehs.finances.data.repository.FinanceState
 import com.ehs.finances.data.repository.FinancesRepository
+import com.ehs.finances.data.repository.PaymentsRepository
 import com.ehs.finances.feature.auth.GoogleSignIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +40,10 @@ data class ProfileUiState(
     val memberActionRunning: Boolean = false,
     val incomingInvites: List<IncomingAccountInvite> = emptyList(),
     val invitesLoading: Boolean = false,
+    val subscription: SubscriptionMe? = null,
+    val subscriptionLoading: Boolean = false,
+    val subscriptionLoaded: Boolean = false,
+    val subscriptionError: Boolean = false,
     val error: UiMessage? = null,
 )
 
@@ -43,6 +51,7 @@ class ProfileViewModel(
     private val authRepository: AuthRepository,
     private val financeState: FinanceState,
     private val financesRepository: FinancesRepository,
+    private val paymentsRepository: PaymentsRepository,
 ) : ViewModel() {
     private val session = authRepository.currentSession.value
     private var membersAccountId: String? = null
@@ -85,6 +94,29 @@ class ProfileViewModel(
                 _state.value = _state.value.copy(loading = false)
             }
             loadInvites()
+            loadSubscription()
+        }
+    }
+
+    /** Busca o status da assinatura sem bloquear o perfil; falha vira estado amigável com retry. */
+    fun loadSubscription() {
+        if (_state.value.subscriptionLoading) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(subscriptionLoading = true, subscriptionError = false)
+            try {
+                val me = paymentsRepository.subscriptionMe()
+                _state.value = _state.value.copy(
+                    subscription = me,
+                    subscriptionLoaded = true,
+                    subscriptionError = false,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(subscriptionError = true)
+            } finally {
+                _state.value = _state.value.copy(subscriptionLoading = false)
+            }
         }
     }
 
@@ -108,7 +140,7 @@ class ProfileViewModel(
                 syncUser()
                 _message.value = UiMessage.Res("profileSaveSuccess")
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("profileSaveFailed")
             } finally {
@@ -131,7 +163,7 @@ class ProfileViewModel(
                 )
                 _message.value = UiMessage.Res("accountCreated")
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("accountCreateFailed")
             } finally {
@@ -161,9 +193,9 @@ class ProfileViewModel(
 
     fun loadMembers() {
         val accountId = financeState.activeAccountId.value
-        if (accountId == null) {
+        if (accountId == null || !isActiveOwner()) {
             membersAccountId = null
-            _state.value = _state.value.copy(members = null, membersError = null)
+            _state.value = _state.value.copy(members = null, membersError = null, membersLoading = false)
             return
         }
         viewModelScope.launch {
@@ -184,7 +216,7 @@ class ProfileViewModel(
 
     fun inviteMember(email: String) {
         val accountId = financeState.activeAccountId.value ?: return
-        if (_state.value.memberActionRunning) return
+        if (!isActiveOwner() || _state.value.memberActionRunning) return
         viewModelScope.launch {
             _state.value = _state.value.copy(memberActionRunning = true)
             try {
@@ -192,7 +224,7 @@ class ProfileViewModel(
                 _message.value = UiMessage.Res("inviteSent")
                 loadMembers()
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("inviteSendFailed")
             } finally {
@@ -203,7 +235,7 @@ class ProfileViewModel(
 
     fun resendInvite(member: AccountMember) {
         val accountId = membersAccountId ?: return
-        if (_state.value.memberActionRunning) return
+        if (!isActiveOwner() || _state.value.memberActionRunning) return
         viewModelScope.launch {
             _state.value = _state.value.copy(memberActionRunning = true)
             try {
@@ -211,7 +243,7 @@ class ProfileViewModel(
                 _message.value = UiMessage.Res("inviteResent")
                 loadMembers()
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("inviteSendFailed")
             } finally {
@@ -222,7 +254,7 @@ class ProfileViewModel(
 
     fun revokeMember(member: AccountMember) {
         val accountId = membersAccountId ?: return
-        if (_state.value.memberActionRunning) return
+        if (!isActiveOwner() || _state.value.memberActionRunning) return
         viewModelScope.launch {
             _state.value = _state.value.copy(memberActionRunning = true)
             try {
@@ -232,7 +264,7 @@ class ProfileViewModel(
                 )
                 loadMembers()
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("memberRemoveFailed")
             } finally {
@@ -266,7 +298,7 @@ class ProfileViewModel(
                 loadMembers()
                 loadInvites()
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("inviteAcceptFailed")
             } finally {
@@ -284,7 +316,7 @@ class ProfileViewModel(
                 _message.value = UiMessage.Res("inviteDeclined")
                 loadInvites()
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("inviteDeclineFailed")
             } finally {
@@ -316,7 +348,7 @@ class ProfileViewModel(
             } catch (e: GetCredentialCancellationException) {
                 // Usuário fechou o seletor de contas: não é erro.
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("googleLinkFailed")
             } finally {
@@ -336,13 +368,20 @@ class ProfileViewModel(
                     ?.let { UiMessage.Text(it) }
                     ?: UiMessage.Res("googleUnlinkedSuccess")
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("googleUnlinkFailed")
             } finally {
                 _state.value = _state.value.copy(googleBusy = false)
             }
         }
+    }
+
+    private fun isActiveOwner(): Boolean {
+        val activeId = financeState.activeAccountId.value ?: return false
+        val account = financeState.accounts.value.firstOrNull { it.id == activeId }
+            ?: financeState.activeAccount.value?.takeIf { it.id == activeId }
+        return account?.isOwner == true
     }
 
     private fun syncUser() {

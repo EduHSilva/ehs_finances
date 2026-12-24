@@ -2,21 +2,14 @@
 import type { AccountMember, AccountMembers } from '~/types'
 import MembersList from '~/components/settings/MembersList.vue'
 
+definePageMeta({
+  middleware: 'members-owner'
+})
+
 const { $financesService } = useNuxtApp()
 const { t } = useI18n()
 const toast = useToast()
-const { activeAccount, accountOptions, loadAccounts, setActiveAccount, loading: accountsLoading } = useFinancialAccounts()
-const invites = useAccountInvites()
-const {
-  token: inviteToken,
-  invites: incomingInvites,
-  pending: invitePending,
-  feedback: inviteFeedback,
-  error: inviteActionError,
-  load: loadInvites,
-  accept: acceptInvite,
-  decline: declineInvite
-} = invites
+const { activeAccount, accounts, loadAccounts, setActiveAccount, loading: accountsLoading } = useFinancialAccounts()
 
 const summary = ref<AccountMembers | null>(null)
 const members = ref<AccountMember[]>([])
@@ -36,6 +29,11 @@ const revoking = ref(false)
 
 const isOwner = computed(() => !!activeAccount.value && (activeAccount.value.role ?? 'OWNER') === 'OWNER')
 const selectedAccountId = computed(() => activeAccount.value?.id ?? '')
+const ownerAccounts = computed(() => accounts.value.filter(account => (account.role ?? 'OWNER') === 'OWNER'))
+const ownerAccountOptions = computed(() => ownerAccounts.value.map(account => ({
+  label: `${account.type} - ${account.name}`,
+  value: account.id
+})))
 const ownerLabel = computed(() => summary.value?.ownerName || summary.value?.ownerEmail || t('accountOwner'))
 
 const filteredMembers = computed(() => {
@@ -58,7 +56,7 @@ function inviteLink(token: string) {
 }
 
 async function loadMembers() {
-  if (!selectedAccountId.value) {
+  if (!isOwner.value || !selectedAccountId.value) {
     summary.value = null
     members.value = []
     return
@@ -155,76 +153,40 @@ async function confirmRevoke() {
   }
 }
 
-async function acceptSharedInvite() {
-  if (await acceptInvite()) {
-    toast.add({ title: t('inviteAccepted'), color: 'success' })
-    await loadAccounts(true)
-    await loadMembers()
+watch(selectedAccountId, () => {
+  if (!isOwner.value) {
+    navigateTo('/settings/invites')
+    return
   }
-}
+  loadMembers()
+})
 
-async function declineSharedInvite() {
-  if (await declineInvite()) {
-    toast.add({ title: t('inviteDeclined'), color: 'neutral' })
+watch(isOwner, (owner) => {
+  if (!owner) {
+    summary.value = null
+    members.value = []
+    navigateTo('/settings/invites')
   }
-}
-
-watch(selectedAccountId, () => loadMembers())
+})
 
 onMounted(async () => {
   try {
     await loadAccounts()
   } catch {
-    // O erro de conta já aparece na tela de membros como lista vazia.
+    // O erro de conta aparece como lista vazia/erro de membros.
   }
-  await Promise.all([loadMembers(), loadInvites()])
+  if (!isOwner.value) {
+    await navigateTo('/settings/invites')
+    return
+  }
+  await loadMembers()
 })
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <UAlert
-      v-if="inviteToken"
-      color="primary"
-      variant="subtle"
-      icon="i-lucide-users"
-      :title="t('sharedInviteReceived')"
-      :description="t('sharedInviteReceivedDesc')"
-    >
-      <template #actions>
-        <UButton
-          :label="t('acceptInvite')"
-          :loading="invitePending"
-          @click="acceptSharedInvite"
-        />
-        <UButton
-          :label="t('declineInvite')"
-          color="neutral"
-          variant="subtle"
-          :disabled="invitePending"
-          @click="declineSharedInvite"
-        />
-      </template>
-    </UAlert>
-
-    <UAlert
-      v-if="inviteFeedback"
-      color="success"
-      variant="subtle"
-      icon="i-lucide-check"
-      :title="inviteFeedback"
-    />
-
-    <UAlert
-      v-if="inviteActionError"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-triangle-alert"
-      :title="inviteActionError"
-    />
-
+  <div v-if="isOwner" class="flex flex-col gap-4">
     <UPageCard
-      v-if="accountOptions.length > 1"
+      v-if="ownerAccountOptions.length > 1"
       variant="subtle"
       :title="t('sharedAccount')"
       :description="t('sharedAccountSelectHelp')"
@@ -232,7 +194,7 @@ onMounted(async () => {
     >
       <USelect
         :model-value="selectedAccountId"
-        :items="accountOptions"
+        :items="ownerAccountOptions"
         :loading="accountsLoading"
         class="w-full lg:w-64 lg:ms-auto"
         @update:model-value="changeAccount"
@@ -246,7 +208,6 @@ onMounted(async () => {
       orientation="horizontal"
     >
       <UButton
-        v-if="isOwner"
         :label="t('invitePeople')"
         icon="i-lucide-user-plus"
         color="neutral"
@@ -254,14 +215,6 @@ onMounted(async () => {
         @click="openInvite"
       />
     </UPageCard>
-
-    <UAlert
-      v-if="activeAccount && !isOwner"
-      color="neutral"
-      variant="subtle"
-      icon="i-lucide-info"
-      :title="t('sharedAccountReadOnly')"
-    />
 
     <UAlert
       v-if="lastInviteLink"
@@ -317,41 +270,10 @@ onMounted(async () => {
       <MembersList
         v-else
         :members="filteredMembers"
-        :readonly="!isOwner"
         @copy="copyInvite"
         @resend="resendInvite"
         @revoke="askRevoke"
       />
-    </UPageCard>
-
-    <UPageCard
-      v-if="incomingInvites.length"
-      variant="subtle"
-      :title="t('incomingInvites')"
-      :description="t('incomingInvitesDesc')"
-    >
-      <ul class="divide-y divide-default">
-        <li
-          v-for="invite in incomingInvites"
-          :key="invite.id"
-          class="flex items-center justify-between gap-3 py-3"
-        >
-          <div class="min-w-0 text-sm">
-            <p class="text-highlighted font-medium truncate">
-              {{ invite.accountName }}
-            </p>
-            <p class="text-muted truncate">
-              {{ t('inviteFrom', { owner: invite.ownerName || invite.ownerEmail || t('accountOwner') }) }}
-            </p>
-          </div>
-          <UBadge
-            color="warning"
-            variant="subtle"
-          >
-            {{ t('memberStatusPending') }}
-          </UBadge>
-        </li>
-      </ul>
     </UPageCard>
 
     <UModal

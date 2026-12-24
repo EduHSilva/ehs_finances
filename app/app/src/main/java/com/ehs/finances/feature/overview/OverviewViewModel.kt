@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
+import com.ehs.finances.core.ui.toUiMessage
 import com.ehs.finances.data.model.CashflowProjection
 import com.ehs.finances.data.model.DashboardPending
 import com.ehs.finances.data.model.DashboardSummary
@@ -90,7 +91,7 @@ class OverviewViewModel(
                 _message.value = UiMessage.Res("pendingConfirmed")
                 reload.value++
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("pendingConfirmFailed")
             } finally {

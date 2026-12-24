@@ -3,7 +3,6 @@ import type { AccountMember } from '~/types'
 
 defineProps<{
   members: AccountMember[]
-  readonly?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -54,34 +53,32 @@ function initials(member: AccountMember) {
           {{ member.status === 'ACTIVE' ? t('memberStatusActive') : t('memberStatusPending') }}
         </UBadge>
 
-        <template v-if="!readonly">
-          <UButton
-            v-if="member.status === 'PENDING' && member.token"
-            icon="i-lucide-link"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('copyInviteLink')"
-            :title="t('copyInviteLink')"
-            @click="emit('copy', member)"
-          />
-          <UButton
-            v-if="member.status === 'PENDING'"
-            icon="i-lucide-send"
-            color="neutral"
-            variant="ghost"
-            :aria-label="t('resendInvite')"
-            :title="t('resendInvite')"
-            @click="emit('resend', member)"
-          />
-          <UButton
-            icon="i-lucide-x"
-            color="error"
-            variant="ghost"
-            :aria-label="member.status === 'PENDING' ? t('cancelInvite') : t('removeMember')"
-            :title="member.status === 'PENDING' ? t('cancelInvite') : t('removeMember')"
-            @click="emit('revoke', member)"
-          />
-        </template>
+        <UButton
+          v-if="member.status === 'PENDING' && member.token"
+          icon="i-lucide-link"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('copyInviteLink')"
+          :title="t('copyInviteLink')"
+          @click="emit('copy', member)"
+        />
+        <UButton
+          v-if="member.status === 'PENDING'"
+          icon="i-lucide-send"
+          color="neutral"
+          variant="ghost"
+          :aria-label="t('resendInvite')"
+          :title="t('resendInvite')"
+          @click="emit('resend', member)"
+        />
+        <UButton
+          icon="i-lucide-x"
+          color="error"
+          variant="ghost"
+          :aria-label="member.status === 'PENDING' ? t('cancelInvite') : t('removeMember')"
+          :title="member.status === 'PENDING' ? t('cancelInvite') : t('removeMember')"
+          @click="emit('revoke', member)"
+        />
       </div>
     </li>
 

@@ -2,6 +2,7 @@ package com.ehs.finances.data.mappers
 
 import com.ehs.finances.core.network.PageDto
 import com.ehs.finances.data.model.AccountMember
+import com.ehs.finances.data.model.AppEntitlement
 import com.ehs.finances.data.model.AccountMembers
 import com.ehs.finances.data.model.CashflowProjection
 import com.ehs.finances.data.model.Category
@@ -36,10 +37,13 @@ import com.ehs.finances.data.model.Reserve
 import com.ehs.finances.data.model.StatementImportPreview
 import com.ehs.finances.data.model.StatementImportPreviewLine
 import com.ehs.finances.data.model.StatementImportResult
+import com.ehs.finances.data.model.SubscriptionMe
+import com.ehs.finances.data.model.SubscriptionSummary
 import com.ehs.finances.data.model.Transaction
 import com.ehs.finances.data.model.TransactionImportAudit
 import com.ehs.finances.data.model.Transfer
 import com.ehs.finances.data.remote.AccountMemberDto
+import com.ehs.finances.data.remote.AppEntitlementDto
 import com.ehs.finances.data.remote.AccountMembersDto
 import com.ehs.finances.data.remote.CashflowProjectionDto
 import com.ehs.finances.data.remote.CategoryDto
@@ -73,6 +77,8 @@ import com.ehs.finances.data.remote.ReserveDto
 import com.ehs.finances.data.remote.StatementImportPreviewDto
 import com.ehs.finances.data.remote.StatementImportPreviewLineDto
 import com.ehs.finances.data.remote.StatementImportResultDto
+import com.ehs.finances.data.remote.SubscriptionMeDto
+import com.ehs.finances.data.remote.SubscriptionSummaryDto
 import com.ehs.finances.data.remote.TransactionDto
 import com.ehs.finances.data.remote.TransactionImportAuditDto
 import com.ehs.finances.data.remote.TransferResponseDto
@@ -445,4 +451,32 @@ fun <T, R> PageDto<T>.toModel(map: (T) -> R): Page<R> = Page(
     total = total,
     page = page,
     size = size,
+)
+
+
+// ----- Assinaturas -----------------------------------------------------------
+
+fun SubscriptionSummaryDto.toModel(): SubscriptionSummary = SubscriptionSummary(
+    planCode = planCode,
+    planName = planName,
+    cycle = cycle,
+    status = status,
+    currentPeriodStart = currentPeriodStart,
+    currentPeriodEnd = currentPeriodEnd,
+    graceUntil = graceUntil,
+    cancelAtPeriodEnd = cancelAtPeriodEnd,
+    trialEnd = trialEnd,
+)
+
+fun AppEntitlementDto.toModel(): AppEntitlement = AppEntitlement(
+    plan = plan,
+    features = features.mapNotNull { (key, value) -> value?.let { key to it } }.toMap(),
+    limits = limits,
+)
+
+fun SubscriptionMeDto.toModel(): SubscriptionMe = SubscriptionMe(
+    userId = userId,
+    admin = admin,
+    subscription = subscription?.toModel(),
+    apps = apps.mapValues { (_, value) -> value.toModel() },
 )

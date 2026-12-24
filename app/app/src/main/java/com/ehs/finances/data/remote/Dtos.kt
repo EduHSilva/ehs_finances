@@ -671,3 +671,51 @@ data class TransactionImportAuditDto(
     val event: String = "",
     val createdAt: String? = null,
 )
+
+// ---------------------------------------------------------------------------
+// Assinaturas (/payments)
+// ---------------------------------------------------------------------------
+
+@Serializable
+data class SubscriptionPlanPriceDto(
+    val priceCents: Long = 0,
+    val currency: String = "BRL",
+)
+
+@Serializable
+data class SubscriptionPlanDto(
+    val code: String = "",
+    val name: String = "",
+    val description: String = "",
+    val trialDays: Int = 0,
+    val entitledApps: List<String> = emptyList(),
+    val prices: Map<String, SubscriptionPlanPriceDto> = emptyMap(),
+)
+
+@Serializable
+data class SubscriptionSummaryDto(
+    val planCode: String = "",
+    val planName: String = "",
+    val cycle: String? = null,
+    val status: String = "PENDING",
+    val currentPeriodStart: String? = null,
+    val currentPeriodEnd: String? = null,
+    val graceUntil: String? = null,
+    val cancelAtPeriodEnd: Boolean = false,
+    val trialEnd: String? = null,
+)
+
+@Serializable
+data class AppEntitlementDto(
+    val plan: String = "FREE",
+    val features: Map<String, Boolean?> = emptyMap(),
+    val limits: Map<String, Int?> = emptyMap(),
+)
+
+@Serializable
+data class SubscriptionMeDto(
+    val userId: String = "",
+    val admin: Boolean = false,
+    val subscription: SubscriptionSummaryDto? = null,
+    val apps: Map<String, AppEntitlementDto> = emptyMap(),
+)

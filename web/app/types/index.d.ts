@@ -400,3 +400,81 @@ export interface Notification {
   body: string
   date: string
 }
+
+// ---------------------------------------------------------------------------
+// Assinaturas (/payments)
+// ---------------------------------------------------------------------------
+
+export type BillingCycle = 'MONTHLY' | 'QUARTERLY' | 'YEARLY'
+export type SubscriptionStatus = 'PENDING' | 'TRIALING' | 'ACTIVE' | 'GRACE' | 'CANCELED'
+export type AppPlanCode = 'FREE' | 'PAY'
+
+export interface PlanPrice {
+  priceCents: number
+  currency: string
+}
+
+export interface SubscriptionPlan {
+  code: string
+  name: string
+  description: string
+  trialDays: number
+  entitledApps: string[]
+  prices: Partial<Record<BillingCycle, PlanPrice>>
+}
+
+export interface SubscriptionSummary {
+  planCode: string
+  planName: string
+  cycle: BillingCycle | string
+  status: SubscriptionStatus | string
+  currentPeriodStart?: string | null
+  currentPeriodEnd?: string | null
+  graceUntil?: string | null
+  cancelAtPeriodEnd: boolean
+  trialEnd?: string | null
+}
+
+export interface AppEntitlementFeatures {
+  memberInvites?: boolean
+  transfers?: boolean
+  statementImport?: boolean
+  unlimitedAccounts?: boolean
+  unlimitedCards?: boolean
+}
+
+export interface AppEntitlementLimits {
+  accountsPf?: number | null
+  accountsPj?: number | null
+  cardsPerAccount?: number | null
+}
+
+export interface AppEntitlement {
+  plan: AppPlanCode | string
+  features: AppEntitlementFeatures
+  limits: AppEntitlementLimits
+}
+
+export interface SubscriptionMe {
+  userId: string
+  admin: boolean
+  subscription: SubscriptionSummary | null
+  apps: Record<string, AppEntitlement>
+}
+
+export interface CheckoutSession {
+  sessionId: string
+  url: string
+}
+
+export interface PortalSession {
+  url: string
+}
+
+export interface PlanLimitDetails {
+  code: 'PLAN_LIMIT_EXCEEDED'
+  feature?: string
+  limit?: number
+  current?: number | null
+  message?: string
+}

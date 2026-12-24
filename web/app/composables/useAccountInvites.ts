@@ -1,4 +1,5 @@
 import type { IncomingAccountInvite } from '~/types'
+import { getApiErrorMessage } from '~/utils/apiError'
 
 const INVITE_KEY = 'finances_account_invite_token'
 
@@ -53,8 +54,7 @@ export function useAccountInvites() {
       await load()
       return true
     } catch (cause) {
-      const err = cause as { data?: { message?: string }, statusMessage?: string }
-      error.value = err.data?.message || err.statusMessage || t('inviteAcceptError')
+      error.value = getApiErrorMessage(cause) || t('inviteAcceptError')
       return false
     } finally {
       pending.value = false
@@ -73,8 +73,43 @@ export function useAccountInvites() {
       await load()
       return true
     } catch (cause) {
-      const err = cause as { data?: { message?: string }, statusMessage?: string }
-      error.value = err.data?.message || err.statusMessage || t('inviteDeclineError')
+      error.value = getApiErrorMessage(cause) || t('inviteDeclineError')
+      return false
+    } finally {
+      pending.value = false
+    }
+  }
+
+  async function acceptById(inviteId: string) {
+    if (pending.value || !inviteId) return false
+    pending.value = true
+    error.value = ''
+    feedback.value = ''
+    try {
+      await $financesService.acceptAccountInviteById(inviteId)
+      feedback.value = t('inviteAccepted')
+      await load()
+      return true
+    } catch (cause) {
+      error.value = getApiErrorMessage(cause) || t('inviteAcceptError')
+      return false
+    } finally {
+      pending.value = false
+    }
+  }
+
+  async function declineById(inviteId: string) {
+    if (pending.value || !inviteId) return false
+    pending.value = true
+    error.value = ''
+    feedback.value = ''
+    try {
+      await $financesService.declineAccountInviteById(inviteId)
+      feedback.value = t('inviteDeclined')
+      await load()
+      return true
+    } catch (cause) {
+      error.value = getApiErrorMessage(cause) || t('inviteDeclineError')
       return false
     } finally {
       pending.value = false
@@ -83,5 +118,19 @@ export function useAccountInvites() {
 
   void restoreToken()
 
-  return { token, invites, loading, pending, feedback, error, captureToken, clearToken, load, accept, decline }
+  return {
+    token,
+    invites,
+    loading,
+    pending,
+    feedback,
+    error,
+    captureToken,
+    clearToken,
+    load,
+    accept,
+    decline,
+    acceptById,
+    declineById
+  }
 }

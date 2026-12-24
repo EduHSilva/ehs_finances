@@ -11,7 +11,7 @@ const inviteToken = useState<string>('account-invite-token', () => '')
 const { googleEnabled, requestGoogleIdToken } = useGoogleIdentity()
 
 function postLoginRoute() {
-  return inviteToken.value ? '/settings/members' : '/overview'
+  return inviteToken.value ? '/settings/invites' : '/overview'
 }
 
 async function loginWithGoogle() {

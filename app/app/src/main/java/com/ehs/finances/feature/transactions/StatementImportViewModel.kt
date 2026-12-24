@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ehs.finances.core.network.ApiException
 import com.ehs.finances.core.ui.UiMessage
+import com.ehs.finances.core.ui.toUiMessage
 import com.ehs.finances.data.model.Category
 import com.ehs.finances.data.model.StatementImportLineInput
 import com.ehs.finances.data.model.StatementImportResult
@@ -216,7 +217,7 @@ class StatementImportViewModel(
                 loadReviewing()
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(confirming = false)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(confirming = false)
                 _message.value = UiMessage.Res("importConfirmFailed")
@@ -243,7 +244,7 @@ class StatementImportViewModel(
                 _message.value = UiMessage.Res("importReviewApproved")
                 loadReviewing()
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("importReviewFailed")
             } finally {
@@ -271,7 +272,7 @@ class StatementImportViewModel(
                 _message.value = UiMessage.Res("importReviewDiscarded")
                 loadReviewing()
             } catch (e: ApiException) {
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("importReviewFailed")
             } finally {
@@ -317,7 +318,7 @@ class StatementImportViewModel(
                 )
             } catch (e: ApiException) {
                 _state.value = _state.value.copy(loadingPreview = false, step = ImportStep.UPLOAD)
-                _message.value = UiMessage.Text(e.message)
+                _message.value = e.toUiMessage()
             } catch (e: Exception) {
                 _state.value = _state.value.copy(loadingPreview = false, step = ImportStep.UPLOAD)
                 _message.value = UiMessage.Res("importPreviewFailed")
@@ -335,7 +336,7 @@ class StatementImportViewModel(
                 reviewCategories = reviewing.associate { it.id to it.categoryId },
             )
         } catch (e: ApiException) {
-            _message.value = UiMessage.Text(e.message)
+            _message.value = e.toUiMessage()
         } catch (e: Exception) {
             _message.value = UiMessage.Res("importReviewLoadFailed")
         }

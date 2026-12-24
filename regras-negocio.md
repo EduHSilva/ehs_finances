@@ -77,12 +77,42 @@
   `PENDING` não notifica, pois o convidado nunca teve acesso).
 - Membro `ACTIVE` tem acesso **total** à conta: ver e editar lançamentos, recorrências,
   metas, cartões, transferências, faturas, importação de extrato e painéis.
+- A lista de membros e os convites da conta são visíveis apenas ao **proprietário**:
+  `GET /finances/accounts/{id}/members` responde 403 para membro `ACTIVE` e 404 sem
+  acesso; no web o item "Membros" some para não-dono e `/settings/members` redireciona
+  para a área de convites; no app a seção/lista de membros não é exibida nem consultada
+  para não-dono. O não-dono continua podendo aceitar/recusar convites recebidos (web em
+  `/settings/invites`; app na seção de convites do perfil).
 - Dados criados por um membro são gravados com o `user_id` do **proprietário**; ao ser
   revogado, o membro deixa de acessá-los.
 - Categorias continuam por usuário: cada um vê as próprias e as do proprietário da conta
   compartilhada; o proprietário também vê as criadas pelos membros.
 - A listagem de contas devolve o `role` de cada conta; a conta ativa continua sendo
   escolhida localmente em cada dispositivo.
+
+## Assinatura (plano pago — piloto)
+
+- O app `payments` concentra planos, checkout e portal (`/payments/plans` com preços e
+  descrições vindos da API; `/payments/subscriptions/checkout` e `/payments/subscriptions/portal`
+  devolvem URLs do provedor; `/payments/subscriptions/me` devolve o plano, a assinatura e
+  os direitos/limites do app `FINANCES`).
+- Plano gratuito: 1 conta PF, 1 conta PJ, 1 cartão ativo por conta, sem convite de
+  membros, sem transferência entre contas e sem importação de extrato. `limit` nulo em
+  `/subscriptions/me` significa ilimitado. Usuário `ADMIN` tem tudo liberado sem assinatura.
+- Escritas limitadas pelo plano (`POST` de contas, cartões, convites e reenvio, transferências
+  e importação de extrato) respondem HTTP 402 com o corpo
+  `{"code":"PLAN_LIMIT_EXCEEDED","feature":...,"limit":...,"current":...,"message":...}`.
+  No web o erro é interceptado globalmente e abre um modal de upgrade com a mensagem do
+  backend e CTA para a tela de planos (respeitando `ADMIN`), sem alterar os fluxos de
+  400/401/403/404/409/500. No app o 402 abre um diálogo amigável com link para o site,
+  preservando o tratamento dos demais erros.
+- Contratação, upgrade, troca de ciclo e gerenciamento (portal) acontecem apenas no
+  **site** (`/settings/plan` no web). O app Android exibe o status (plano, período,
+  carência, cancelamento agendado, benefícios/limites) e direciona para o site via link
+  externo configurável (`ehs.finances.siteBaseUrl` / `EHS_FINANCES_SITE_BASE_URL`).
+- Planos e preços não são fixos no código do web/app: a tela de planos usa os dados de
+  `/payments/plans` (a ordenação e os valores de fallback ficam no cliente). O ciclo
+  escolhido (mensal/trimestral/anual) e o desconto exibido são derivados desses preços.
 
 ## Categorias
 

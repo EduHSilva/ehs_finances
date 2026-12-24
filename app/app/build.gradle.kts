@@ -20,6 +20,8 @@ fun configValue(property: String, env: String, fallback: String): String =
 val apiBaseUrl = configValue("ehs.finances.apiBaseUrl", "EHS_FINANCES_API_BASE_URL", "http://10.0.2.2/")
 // Client ID OAuth do Google (Web). Vazio oculta o botão de login com Google.
 val googleClientId = configValue("ehs.finances.googleClientId", "EHS_FINANCES_GOOGLE_CLIENT_ID", "")
+// Site do Finanças (contratação/gestão da assinatura). Vazio deriva da API + /app/finances/.
+val siteBaseUrl = configValue("ehs.finances.siteBaseUrl", "EHS_FINANCES_SITE_BASE_URL", "")
 
 android {
     namespace = "com.ehs.finances"
@@ -35,6 +37,7 @@ android {
 
         buildConfigField("String", "API_BASE_URL", "\"${apiBaseUrl.replace("\"", "\\\"")}\"")
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${googleClientId.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "SITE_BASE_URL", "\"${siteBaseUrl.replace("\"", "\\\"")}\"")
     }
 
     buildTypes {
