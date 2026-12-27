@@ -117,12 +117,25 @@ fun AuthScreen() {
                 )
                 Spacer(Modifier.height(18.dp))
 
+                val emailLockedByGoogle = isRegister && state.googleLinkToken != null
                 AppTextField(
                     value = state.email,
                     onValueChange = vm::setEmail,
-                    label = strings["emailLabel"],
-                    placeholder = strings["emailPlaceholder"],
-                    keyboardType = KeyboardType.Email,
+                    label = if (isRegister) strings["emailLabel"] else strings["loginIdentifierLabel"],
+                    placeholder = if (isRegister) {
+                        strings["emailPlaceholder"]
+                    } else {
+                        strings["loginIdentifierPlaceholder"]
+                    },
+                    keyboardType = if (isRegister) KeyboardType.Email else KeyboardType.Text,
+                    enabled = !emailLockedByGoogle,
+                    isError = state.emailError != null || (!isRegister && state.identifierError != null),
+                    supportingText = when {
+                        state.emailError != null -> state.emailError?.resolve(strings)
+                        !isRegister && state.identifierError != null -> state.identifierError?.resolve(strings)
+                        emailLockedByGoogle -> strings["googleEmailLockedHint"]
+                        else -> null
+                    },
                 )
                 Spacer(Modifier.height(12.dp))
                 if (isRegister) {
@@ -131,6 +144,9 @@ fun AuthScreen() {
                         onValueChange = vm::setUsername,
                         label = strings["usernameLabel"],
                         placeholder = strings["usernamePlaceholder"],
+                        enabled = !state.loading,
+                        isError = state.usernameError != null,
+                        supportingText = state.usernameError?.resolve(strings),
                     )
                     Spacer(Modifier.height(12.dp))
                     AppTextField(
@@ -139,6 +155,9 @@ fun AuthScreen() {
                         label = strings["cpfLabel"],
                         placeholder = strings["cpfPlaceholder"],
                         keyboardType = KeyboardType.Number,
+                        enabled = !state.loading,
+                        isError = state.cpfError != null,
+                        supportingText = state.cpfError?.resolve(strings),
                     )
                     Spacer(Modifier.height(12.dp))
                 }
@@ -146,11 +165,27 @@ fun AuthScreen() {
                     value = state.password,
                     onValueChange = vm::setPassword,
                     label = strings["passwordLabel"],
+                    isError = state.passwordError != null,
+                    supportingText = state.passwordError?.resolve(strings),
                 )
 
                 state.error?.let { error ->
                     Spacer(Modifier.height(12.dp))
                     ErrorBanner(error.resolve(strings))
+                    if (state.cpfConflict) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = strings["cpfConflictGuidance"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(
+                            onClick = vm::goToLogin,
+                            enabled = !state.loading,
+                        ) {
+                            Text(strings["goToLogin"])
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(20.dp))
@@ -249,7 +284,7 @@ fun AuthScreen() {
             }
             Spacer(Modifier.height(24.dp))
             Text(
-                text = "Desenvolvido por EHS Solutions",
+                text = strings["developedBy"],
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -259,7 +294,8 @@ fun AuthScreen() {
 
     if (state.registered) {
         AlertDialog(
-            onDismissRequest = vm::dismissRegistered,
+            // Confirmação do cadastro: só sai com a ação explícita "Ir para o login".
+            onDismissRequest = {},
             icon = {
                 Icon(
                     Icons.Filled.CheckCircle,
@@ -268,9 +304,77 @@ fun AuthScreen() {
                 )
             },
             title = { Text(strings["registerSuccessTitle"]) },
-            text = { Text(strings["registerSuccessText"]) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(state.registerMessage ?: strings["registerSuccessText"])
+                    Text(
+                        text = strings["registerSuccessGuidance"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
             confirmButton = {
-                TextButton(onClick = vm::dismissRegistered) { Text(strings["loginNow"]) }
+                TextButton(onClick = vm::dismissRegistered) { Text(strings["goToLogin"]) }
+            },
+        )
+    }
+
+    state.accessNotice?.let { notice ->
+        AlertDialog(
+            onDismissRequest = vm::dismissAccessNotice,
+            icon = {
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = FinancesTheme.colors.success,
+                )
+            },
+            title = { Text(strings["accessEmailSentTitle"]) },
+            text = { Text(notice.resolve(strings)) },
+            confirmButton = {
+                TextButton(onClick = vm::dismissAccessNotice) { Text(strings["close"]) }
+            },
+        )
+    }
+
+    state.googleLinkPrompt?.let { prompt ->
+        AlertDialog(
+            onDismissRequest = vm::dismissGoogleLinkPrompt,
+            title = { Text(strings["googleLinkModalTitle"]) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        prompt.email?.takeIf { it.isNotBlank() }?.let { email ->
+                            strings.format("googleLinkModalPrompt", "email" to email)
+                        } ?: strings["googleLinkModalPromptFallback"],
+                    )
+                    AppPasswordField(
+                        value = prompt.password,
+                        onValueChange = vm::setGoogleLinkPassword,
+                        label = strings["passwordLabel"],
+                        isError = prompt.error != null,
+                        supportingText = prompt.error?.resolve(strings),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = vm::confirmGoogleLink,
+                    enabled = !prompt.submitting,
+                ) {
+                    Text(
+                        if (prompt.submitting) strings["loggingIn"] else strings["googleLinkConfirm"],
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = vm::dismissGoogleLinkPrompt,
+                    enabled = !prompt.submitting,
+                ) {
+                    Text(strings["cancel"])
+                }
             },
         )
     }

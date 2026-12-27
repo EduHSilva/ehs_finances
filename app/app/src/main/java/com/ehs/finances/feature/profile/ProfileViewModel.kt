@@ -339,16 +339,39 @@ class ProfileViewModel(
                 if (token.isNullOrBlank()) {
                     _message.value = UiMessage.Res("googleLinkFailed")
                 } else {
-                    val successMessage = authRepository.linkGoogle(token)
-                    syncUser()
-                    _message.value = successMessage?.takeIf { it.isNotBlank() }
-                        ?.let { UiMessage.Text(it) }
-                        ?: UiMessage.Res("googleLinkedSuccess")
+                    val profile = GoogleSignIn.profileFromIdToken(token)
+                    val googleEmail = profile?.email?.trim().orEmpty()
+                    val accountEmail = _state.value.email.ifBlank {
+                        authRepository.currentSession.value?.user?.email.orEmpty()
+                    }.trim()
+                    when {
+                        googleEmail.isEmpty() -> {
+                            _message.value = UiMessage.Res("googleEmailUnknown")
+                        }
+                        !googleEmail.equals(accountEmail, ignoreCase = true) -> {
+                            _message.value = UiMessage.Res(
+                                "googleEmailMismatchProfile",
+                                mapOf("googleEmail" to googleEmail, "email" to accountEmail),
+                            )
+                        }
+                        else -> {
+                            val successMessage = authRepository.linkGoogle(token)
+                            syncUser()
+                            _message.value = successMessage?.takeIf { it.isNotBlank() }
+                                ?.let { UiMessage.Text(it) }
+                                ?: UiMessage.Res("googleLinkedSuccess")
+                        }
+                    }
                 }
             } catch (e: GetCredentialCancellationException) {
                 // Usuário fechou o seletor de contas: não é erro.
             } catch (e: ApiException) {
-                _message.value = e.toUiMessage()
+                _message.value = when {
+                    e.message.isNotBlank() -> UiMessage.Text(e.message)
+                    e.status == 400 -> UiMessage.Res("googleEmailMismatch")
+                    e.status == 409 -> UiMessage.Res("googleLinkConflict")
+                    else -> UiMessage.Res("googleLinkFailed")
+                }
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("googleLinkFailed")
             } finally {
@@ -368,7 +391,11 @@ class ProfileViewModel(
                     ?.let { UiMessage.Text(it) }
                     ?: UiMessage.Res("googleUnlinkedSuccess")
             } catch (e: ApiException) {
-                _message.value = e.toUiMessage()
+                _message.value = if (e.message.isNotBlank()) {
+                    UiMessage.Text(e.message)
+                } else {
+                    UiMessage.Res("googleUnlinkFailed")
+                }
             } catch (e: Exception) {
                 _message.value = UiMessage.Res("googleUnlinkFailed")
             } finally {

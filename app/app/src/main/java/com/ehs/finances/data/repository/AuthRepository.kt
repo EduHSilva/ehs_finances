@@ -15,46 +15,67 @@ import com.ehs.finances.data.remote.UpdateUserRequest
 import com.ehs.finances.data.remote.UserDto
 import com.ehs.finances.domain.Cpf
 
-/** Autenticação contra o microserviço `users`, espelhando o fluxo do web. */
-class AuthRepository(
-    private val api: AuthApi,
-    private val session: SessionManager,
-) {
-    val currentSession = session.session
+/** Resultado do login: sessão criada (200) ou aviso de instruções por e-mail (202, sem token). */
+sealed interface LoginOutcome {
+    data class Authenticated(val session: AuthSession) : LoginOutcome
+    data class AccessEmailSent(val message: String?) : LoginOutcome
+}
 
-    suspend fun login(email: String, password: String): AuthSession {
-        val dto = apiCall {
-            api.login(
-                LoginRequest(
-                    email = email.trim(),
-                    password = password,
-                    app = APP,
-                ),
-            ).unwrap()
-        }
-        return persist(dto)
-    }
-
-    suspend fun loginWithGoogle(idToken: String): AuthSession {
-        val dto = apiCall {
-            api.login(
-                LoginRequest(
-                    tokenGmail = idToken,
-                    app = APP,
-                ),
-            ).unwrap()
-        }
-        return persist(dto)
-    }
-
+/** Contrato de autenticação consumido pelo [AuthViewModel], permitindo testes com fake. */
+interface AuthGateway {
+    suspend fun login(email: String, password: String): LoginOutcome
+    suspend fun loginWithGoogle(idToken: String): LoginOutcome
+    suspend fun loginWithGoogleAndPassword(idToken: String, password: String): LoginOutcome
     suspend fun register(
         email: String,
         username: String,
         password: String,
         cpf: String,
         tokenGmail: String? = null,
-    ) {
-        apiCall {
+    ): String?
+}
+
+/** Autenticação contra o microserviço `users`, espelhando o fluxo do web. */
+class AuthRepository(
+    private val api: AuthApi,
+    private val session: SessionManager,
+) : AuthGateway {
+    val currentSession = session.session
+
+    override suspend fun login(email: String, password: String): LoginOutcome =
+        executeLogin(
+            LoginRequest(
+                email = email.trim(),
+                password = password,
+                app = APP,
+            ),
+        )
+
+    override suspend fun loginWithGoogle(idToken: String): LoginOutcome =
+        executeLogin(
+            LoginRequest(
+                tokenGmail = idToken,
+                app = APP,
+            ),
+        )
+
+    override suspend fun loginWithGoogleAndPassword(idToken: String, password: String): LoginOutcome =
+        executeLogin(
+            LoginRequest(
+                password = password,
+                tokenGmail = idToken,
+                app = APP,
+            ),
+        )
+
+    override suspend fun register(
+        email: String,
+        username: String,
+        password: String,
+        cpf: String,
+        tokenGmail: String?,
+    ): String? {
+        val response = apiCall {
             api.register(
                 RegisterRequest(
                     email = email.trim(),
@@ -66,6 +87,14 @@ class AuthRepository(
                 ),
             )
         }
+        return response.message
+    }
+
+    private suspend fun executeLogin(request: LoginRequest): LoginOutcome {
+        val envelope = apiCall { api.login(request) }
+        val dto = envelope.data
+            ?: return LoginOutcome.AccessEmailSent(envelope.message)
+        return LoginOutcome.Authenticated(persist(dto))
     }
 
     suspend fun linkGoogle(idToken: String): String? {
