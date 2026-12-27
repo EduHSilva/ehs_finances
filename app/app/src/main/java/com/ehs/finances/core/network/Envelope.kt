@@ -35,6 +35,7 @@ class ApiException(
     override val message: String,
     val status: Int? = null,
     val planLimit: PlanLimitInfo? = null,
+    val errorCode: String? = null,
 ) : Exception(message) {
     val isPlanLimit: Boolean get() = planLimit != null
 }

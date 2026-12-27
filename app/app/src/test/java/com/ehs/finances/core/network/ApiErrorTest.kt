@@ -85,6 +85,9 @@ class ApiErrorTest {
 
         val login = parseApiException(401, null, "/auth/login")
         assertEquals("Não foi possível entrar. Verifique suas credenciais.", login.message)
+
+        val registerConflict = parseApiException(409, null, "/auth/register")
+        assertEquals("CPF já cadastrado.", registerConflict.message)
     }
 
     @Test
@@ -93,5 +96,34 @@ class ApiErrorTest {
 
         assertFalse(error.isPlanLimit)
         assertEquals("A API respondeu com erro 400.", error.message)
+    }
+
+    @Test
+    fun `parses nested data code and message for google link required`() {
+        val raw = """
+            {
+              "message": "Já existe uma conta com este e-mail. Confirme sua senha para vincular o Google e entrar.",
+              "data": {"code": "GOOGLE_LINK_REQUIRED"}
+            }
+        """.trimIndent()
+
+        val error = parseApiException(409, raw, "/auth/login")
+
+        assertEquals(409, error.status)
+        assertEquals("GOOGLE_LINK_REQUIRED", error.errorCode)
+        assertEquals(
+            "Já existe uma conta com este e-mail. Confirme sua senha para vincular o Google e entrar.",
+            error.message,
+        )
+    }
+
+    @Test
+    fun `google link fallbacks are path specific`() {
+        val mismatch = parseApiException(400, null, "/auth/google/link")
+        assertNull(mismatch.errorCode)
+        assertEquals("O e-mail da conta Google é diferente do e-mail da sua conta.", mismatch.message)
+
+        val conflict = parseApiException(409, null, "/auth/google/link")
+        assertTrue(conflict.message.contains("vincular esta conta Google"))
     }
 }

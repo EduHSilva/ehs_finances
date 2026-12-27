@@ -44,18 +44,60 @@ async function ensureGoogleScriptLoaded(): Promise<boolean> {
   return Boolean((window as GoogleWindow).google?.accounts?.id)
 }
 
-/** Lê o e-mail do payload do ID token apenas para exibição na interface. */
-export function googleEmailFromIdToken(token: string): string | null {
+type GoogleCredentialPayload = {
+  email?: unknown
+  name?: unknown
+  given_name?: unknown
+  family_name?: unknown
+}
+
+export type GoogleProfile = {
+  email: string | null
+  name: string | null
+}
+
+function decodeGoogleIdToken(token: string): GoogleCredentialPayload | null {
   try {
     const payload = token.split('.')[1]
     if (!payload) return null
     const normalized = payload.replace(/-/g, '+').replace(/_/g, '/')
     const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4)
-    const parsed = JSON.parse(atob(padded)) as { email?: unknown }
-    return typeof parsed.email === 'string' && parsed.email.trim() ? parsed.email : null
+    const binary = atob(padded)
+    const json = decodeURIComponent(Array.from(binary)
+      .map(char => `%${char.charCodeAt(0).toString(16).padStart(2, '0')}`)
+      .join(''))
+    const parsed = JSON.parse(json) as unknown
+    return parsed && typeof parsed === 'object' ? parsed as GoogleCredentialPayload : null
   } catch {
     return null
   }
+}
+
+/**
+ * Lê e-mail e nome do payload do ID token apenas para exibição/preenchimento na UI.
+ * A validação e o vínculo são sempre feitos pelo backend.
+ */
+export function googleProfileFromIdToken(token: string): GoogleProfile {
+  const payload = decodeGoogleIdToken(token)
+  if (!payload) return { email: null, name: null }
+
+  const email = typeof payload.email === 'string' && payload.email.trim()
+    ? payload.email.trim()
+    : null
+
+  const explicitName = typeof payload.name === 'string' ? payload.name.trim() : ''
+  const givenName = typeof payload.given_name === 'string' ? payload.given_name.trim() : ''
+  const familyName = typeof payload.family_name === 'string' ? payload.family_name.trim() : ''
+  const composedName = [givenName, familyName].filter(Boolean).join(' ').trim()
+  const emailPrefix = email ? email.split('@')[0]?.trim() || null : null
+  const name = explicitName || composedName || emailPrefix || null
+
+  return { email, name }
+}
+
+/** Lê o e-mail do payload do ID token apenas para exibição na interface. */
+export function googleEmailFromIdToken(token: string): string | null {
+  return googleProfileFromIdToken(token).email
 }
 
 /** Fluxo Google Identity Services (web): carrega o script e devolve o ID token. */

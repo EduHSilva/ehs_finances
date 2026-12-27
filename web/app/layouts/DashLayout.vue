@@ -282,7 +282,7 @@ onMounted(async () => {
             v-if="!collapsed"
             class="px-2 pt-2 pb-1 text-[11px] text-(--brand-sidebar-muted)"
           >
-            Desenvolvido por EHS Solutions
+            {{ t('developedBy') }}
           </p>
         </template>
       </UDashboardSidebar>

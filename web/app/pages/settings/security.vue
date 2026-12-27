@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import * as z from 'zod'
-import type { FormError } from '@nuxt/ui'
+import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 import { useUser } from '~/plugins/userService'
-import { getApiErrorMessage } from '~/utils/apiError'
+import { getApiErrorMessage, getApiErrorStatus } from '~/utils/apiError'
+import { googleProfileFromIdToken } from '~/composables/useGoogleIdentity'
+import type { User } from '~/utils/types'
 
 const toast = useToast()
 const { t } = useI18n()
@@ -10,6 +12,7 @@ const user = useUser()
 const { $userService } = useNuxtApp()
 const { googleEnabled, requestGoogleIdToken } = useGoogleIdentity()
 const googleLoading = ref(false)
+const passwordSaving = ref(false)
 const showUnlinkGoogle = ref(false)
 
 const googleLinked = computed(() => Boolean(user.value?.googleLinked))
@@ -32,6 +35,28 @@ async function refreshUser() {
 async function linkGoogle() {
   if (googleLoading.value) return
   await requestGoogleIdToken(async (idToken) => {
+    const profile = googleProfileFromIdToken(idToken)
+    const selectedEmail = profile.email?.trim() || ''
+    const accountEmail = user.value?.email?.trim() || ''
+
+    if (!selectedEmail) {
+      toast.add({
+        title: t('attention'),
+        description: t('googleEmailUnknown'),
+        color: 'error'
+      })
+      return
+    }
+
+    if (accountEmail && selectedEmail.toLowerCase() !== accountEmail.toLowerCase()) {
+      toast.add({
+        title: t('attention'),
+        description: t('googleEmailMismatchProfile', { googleEmail: selectedEmail, email: accountEmail }),
+        color: 'error'
+      })
+      return
+    }
+
     googleLoading.value = true
     try {
       const response = await $userService.linkGoogle(idToken)
@@ -42,9 +67,15 @@ async function linkGoogle() {
         icon: 'i-lucide-check'
       })
     } catch (error) {
+      const status = getApiErrorStatus(error)
+      const fallback = status === 409
+        ? t('googleLinkConflict')
+        : status === 400
+          ? t('googleEmailMismatch')
+          : t('googleLinkFailed')
       toast.add({
         title: t('attention'),
-        description: getApiErrorMessage(error) || t('googleLinkFailed'),
+        description: getApiErrorMessage(error, fallback),
         color: 'error'
       })
     } finally {
@@ -69,7 +100,7 @@ async function unlinkGoogle() {
     // 409 sem senha local: o backend explica que é preciso definir uma senha antes.
     toast.add({
       title: t('attention'),
-      description: getApiErrorMessage(error) || t('googleUnlinkFailed'),
+      description: getApiErrorMessage(error, t('googleUnlinkFailed')),
       color: 'error'
     })
   } finally {
@@ -77,62 +108,115 @@ async function unlinkGoogle() {
   }
 }
 
-const passwordSchema = z.object({
-  current: z.string().min(8, 'Must be at least 8 characters'),
-  new: z.string().min(8, 'Must be at least 8 characters')
+function createPasswordSchema() {
+  return z.object({
+    current: z.string(t('currentPasswordRequired')).min(1, t('currentPasswordRequired')).min(8, t('passwordTooShort')),
+    new: z.string(t('newPasswordRequired')).min(1, t('newPasswordRequired')).min(8, t('passwordTooShort'))
+  })
+}
+
+const passwordSchema = computed(() => createPasswordSchema())
+
+type PasswordSchema = z.output<ReturnType<typeof createPasswordSchema>>
+
+const password = reactive<PasswordSchema>({
+  current: '',
+  new: ''
 })
 
-type PasswordSchema = z.output<typeof passwordSchema>
-
-const password = reactive<Partial<PasswordSchema>>({
-  current: undefined,
-  new: undefined
-})
-
-const validate = (state: Partial<PasswordSchema>): FormError[] => {
+const validatePassword = (state: Partial<PasswordSchema>): FormError[] => {
   const errors: FormError[] = []
-  if (state.current && state.new && state.current === state.new) {
-    errors.push({ name: 'new', message: 'Passwords must be different' })
+  if (state.current && state.new
+    && state.current.length >= 8 && state.new.length >= 8
+    && state.current === state.new) {
+    errors.push({ name: 'new', message: t('passwordsMustBeDifferent') })
   }
   return errors
+}
+
+async function onSubmitPassword(payload: FormSubmitEvent<PasswordSchema>) {
+  if (passwordSaving.value) return
+  passwordSaving.value = true
+  try {
+    const response = await $userService.changePassword(payload.data.current, payload.data.new)
+    if (response.data) {
+      const next: User = {
+        ...response.data,
+        token: response.data.token || user.value?.token || ''
+      }
+      user.value = next
+      if (next.token) getTokenCookie().value = { token: next.token }
+    }
+    password.current = ''
+    password.new = ''
+    toast.add({
+      title: response.message || t('passwordChangedSuccess'),
+      color: 'success',
+      icon: 'i-lucide-check'
+    })
+  } catch (error) {
+    toast.add({
+      title: t('attention'),
+      description: getApiErrorMessage(error, t('passwordChangeFailed')),
+      color: 'error'
+    })
+  } finally {
+    passwordSaving.value = false
+  }
 }
 </script>
 
 <template>
   <div class="space-y-4">
     <UPageCard
-      title="Password"
-      description="Confirm your current password before setting a new one."
+      :title="t('securityPasswordTitle')"
+      :description="t('securityPasswordDescription')"
       variant="subtle"
     >
       <UForm
         :schema="passwordSchema"
         :state="password"
-        :validate="validate"
-        class="flex flex-col gap-4 max-w-xs"
+        :validate="validatePassword"
+        :validate-on="['blur', 'input', 'change']"
+        :validate-on-input-delay="0"
+        :loading-auto="false"
+        class="flex w-full max-w-sm flex-col gap-4"
+        @submit="onSubmitPassword"
       >
-        <UFormField name="current">
+        <UFormField
+          name="current"
+          :label="t('currentPassword')"
+        >
           <UInput
             v-model="password.current"
             type="password"
-            placeholder="Current password"
+            :placeholder="t('currentPasswordPlaceholder')"
+            autocomplete="current-password"
+            :disabled="passwordSaving"
             class="w-full"
           />
         </UFormField>
 
-        <UFormField name="new">
+        <UFormField
+          name="new"
+          :label="t('newPassword')"
+        >
           <UInput
             v-model="password.new"
             type="password"
-            placeholder="New password"
+            :placeholder="t('newPasswordPlaceholder')"
+            autocomplete="new-password"
+            :disabled="passwordSaving"
             class="w-full"
           />
         </UFormField>
 
         <UButton
-          label="Update"
-          class="w-fit"
+          :label="t('updatePassword')"
+          class="w-full sm:w-fit"
           type="submit"
+          :loading="passwordSaving"
+          :disabled="passwordSaving"
         />
       </UForm>
     </UPageCard>
@@ -143,21 +227,22 @@ const validate = (state: Partial<PasswordSchema>): FormError[] => {
       variant="subtle"
     >
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="space-y-1">
-          <p class="text-sm font-medium text-highlighted">
+        <div class="min-w-0 space-y-1">
+          <p class="break-words text-sm font-medium text-highlighted">
             {{ googleLinked ? (googleEmail || t('googleLinkedStatus')) : t('googleNotLinkedStatus') }}
           </p>
           <p class="text-xs text-muted">
             {{ googleLinked ? t('googleLinkedStatus') : t('googleNotLinkedDescription') }}
           </p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <UButton
             v-if="googleLinked"
             :label="t('unlinkGoogle')"
             color="error"
             variant="outline"
             :loading="googleLoading"
+            class="w-full sm:w-auto"
             @click="showUnlinkGoogle = true"
           />
           <UButton
@@ -165,6 +250,7 @@ const validate = (state: Partial<PasswordSchema>): FormError[] => {
             :label="t('linkGoogle')"
             icon="i-simple-icons-google"
             :loading="googleLoading"
+            class="w-full sm:w-auto"
             @click="linkGoogle"
           />
           <p v-else class="text-xs text-muted">
@@ -175,14 +261,15 @@ const validate = (state: Partial<PasswordSchema>): FormError[] => {
     </UPageCard>
 
     <UPageCard
-      title="Account"
-      description="No longer want to use our service? You can delete your account here. This action is not reversible. All information related to this account will be deleted permanently."
+      :title="t('securityAccountTitle')"
+      :description="t('securityAccountDescription')"
       class="bg-gradient-to-tl from-error/10 from-5% to-default"
     >
       <template #footer>
         <UButton
-          label="Delete account"
+          :label="t('deleteAccount')"
           color="error"
+          class="w-full sm:w-fit"
         />
       </template>
     </UPageCard>
@@ -191,9 +278,10 @@ const validate = (state: Partial<PasswordSchema>): FormError[] => {
       v-model:open="showUnlinkGoogle"
       :title="t('unlinkGoogleTitle')"
       :description="t('unlinkGoogleConfirm')"
+      class="max-w-md"
     >
       <template #body>
-        <div class="flex justify-end gap-2">
+        <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <UButton
             :label="t('cancel')"
             color="neutral"
