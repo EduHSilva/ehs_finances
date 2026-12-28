@@ -60,13 +60,12 @@ function updateLocale(value: string) {
     <template #right>
       <slot />
 
-      <UButton icon="i-lucide-plus" color="neutral" variant="ghost" class="md:hidden" :aria-label="$t('newAccount')" @click="createAccountOpen = true" />
-
-      <div class="hidden items-center gap-2 md:flex">
+      <div class="flex items-center gap-2">
         <UBadge
           v-if="activeAccount"
           color="primary"
           variant="subtle"
+          class="hidden md:inline-flex"
         >
           {{ activeAccount?.type }}
         </UBadge>
@@ -75,7 +74,7 @@ function updateLocale(value: string) {
           :model-value="activeAccount.id"
           :items="accountOptions"
           size="sm"
-          class="w-44"
+          class="w-32 md:w-44"
           @update:model-value="setActiveAccount($event)"
         />
         <UButton icon="i-lucide-plus" color="neutral" variant="ghost" :aria-label="$t('newAccount')" @click="createAccountOpen = true" />
