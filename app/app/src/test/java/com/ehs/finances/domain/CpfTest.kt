@@ -15,6 +15,13 @@ class CpfTest {
     }
 
     @Test
+    fun `mask oculta os seis primeiros dígitos`() {
+        assertEquals("xxx.xxx.247-25", Cpf.mask("52998224725"))
+        assertEquals("xxx.xxx.247-25", Cpf.mask("529.982.247-25"))
+        assertEquals("—", Cpf.mask("123"))
+    }
+
+    @Test
     fun `normalize mantém apenas dígitos`() {
         assertEquals("52998224725", Cpf.normalize("529.982.247-25"))
         assertEquals("", Cpf.normalize("abc"))

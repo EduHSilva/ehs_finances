@@ -18,6 +18,13 @@ object Cpf {
         }
     }
 
+    /** Mascara para exibição fora do admin: xxx.xxx.000-00. */
+    fun mask(value: String): String {
+        val d = normalize(value)
+        if (d.length != 11) return "—"
+        return "xxx.xxx.${d.substring(6, 9)}-${d.substring(9, 11)}"
+    }
+
     fun isValid(value: String): Boolean {
         val d = digits(value)
         if (d.length != 11 || d.all { it == d[0] }) return false

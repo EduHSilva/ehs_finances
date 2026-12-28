@@ -139,7 +139,7 @@ fun ProfileScreen(onBack: () -> Unit) {
                     )
                     state.cpf?.takeIf { it.isNotBlank() }?.let { cpf ->
                         Text(
-                            text = "${strings["profileCpf"]}: ${Cpf.format(cpf)}",
+                            text = "${strings["profileCpf"]}: ${Cpf.mask(cpf)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
