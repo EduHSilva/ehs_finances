@@ -37,7 +37,13 @@ export default defineNuxtConfig({
       style: [
         { key: 'design-tokens', innerHTML: themeStyle('light') },
         { key: 'design-tokens-dark', innerHTML: themeStyle('dark') }
-      ]
+      ],
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: `${appBaseURL}favicon.svg` },
+        { rel: 'icon', href: `${appBaseURL}favicon.ico`, sizes: '32x32' },
+        { rel: 'apple-touch-icon', href: `${appBaseURL}apple-touch-icon.png` }
+      ],
+      htmlAttrs: { lang: 'pt-BR' }
     }
   },
 

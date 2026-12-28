@@ -3,6 +3,7 @@ import { designTokens } from '~/design-system/tokens'
 
 const colorMode = useColorMode()
 const appBase = useRuntimeConfig().app.baseURL
+const { locale } = useI18n()
 
 const color = computed(() => colorMode.value === 'dark' ? designTokens.neutrals.dark.bg : designTokens.accents.light.primary)
 
@@ -19,7 +20,7 @@ useHead({
     { rel: 'apple-touch-icon', href: `${appBase}apple-touch-icon.png` }
   ],
   htmlAttrs: {
-    lang: 'pt-BR'
+    lang: computed(() => locale.value === 'en' ? 'en-US' : 'pt-BR')
   }
 })
 

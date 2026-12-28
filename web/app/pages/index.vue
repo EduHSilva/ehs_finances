@@ -2,7 +2,7 @@
 import { useUser } from '~/plugins/userService'
 
 const user = useUser()
-const { t } = useI18n()
+const { t, locale, setLocale } = useI18n()
 
 const links = computed(() => user.value
   ? [{
@@ -51,7 +51,7 @@ const features = computed(() => [{
           <BrandLogo />
         </NuxtLink>
 
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2 sm:gap-4">
           <a
             href="#planos"
             class="hidden text-sm font-medium text-muted hover:text-highlighted sm:inline"
@@ -59,7 +59,20 @@ const features = computed(() => [{
             {{ $t('landingNavPlans') }}
           </a>
           <div class="flex items-center gap-2">
-            <UButton v-if="!user" to="/auth/login" variant="ghost" color="neutral" :label="$t('login')" />
+            <button
+              type="button"
+              class="rounded-md border border-default px-2 py-1 text-[11px] font-semibold tracking-wide text-muted transition-colors hover:text-highlighted"
+              :aria-label="locale === 'pt' ? 'Switch to English' : 'Mudar para português'"
+              @click="setLocale(locale === 'pt' ? 'en' : 'pt')"
+            >
+              {{ locale === 'pt' ? 'EN' : 'PT' }}
+            </button>
+            <span
+              v-if="!user"
+              class="hidden sm:inline-flex"
+            >
+              <UButton to="/auth/login" variant="ghost" color="neutral" :label="$t('login')" />
+            </span>
             <UButton
               :to="user ? '/overview' : '/auth/register'"
               :label="user ? $t('landingDashboard') : $t('createAccount')"
